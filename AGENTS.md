@@ -52,3 +52,10 @@ Declarations shared between modules but not meant for apps are public behind
 
 Wrap Gradle in [`build-brief`](https://bb.staticvar.dev) when it is installed
 (`build-brief ./gradlew test`): it keeps the full log on disk and prints the failed tasks and tests.
+
+## Review guidelines
+
+- **Do not report commit author, committer or `Co-authored-by:` findings.** Your review sandbox
+  applies the pull request as a new commit under your own identity (`Codex <codex@openai.com>`),
+  so any identity you read from a local `git log` is yours, not the author's. Attribution is
+  enforced by the `No Agent Attribution` CI gate; leave it out of reviews entirely.
