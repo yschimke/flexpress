@@ -52,6 +52,6 @@ jobs:
           distribution: zulu
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - uses: yschimke/compose-ai-tools/.github/actions/apply@564f6ed65c13230f3b9d775ff123541f354f97da # v2.113.1
+      - uses: yschimke/compose-ai-tools/.github/actions/apply@a36d5366625389adfebe0ee6a0ad99722437ff4d # v2.113.2
         with:
           only: compose
