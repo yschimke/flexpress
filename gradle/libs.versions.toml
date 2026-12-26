@@ -14,6 +14,7 @@ composeAiPreviewDaemon = "3.30.8"
 androidxActivity = "1.13.0"
 androidxTestExt = "1.3.0"
 junit = "4.13.2"
+junit6 = "6.1.3"
 kotlinxSerialization = "1.13.0"
 ktfmt = "0.29.0"
 mavenPublish = "0.37.0"
@@ -49,6 +50,10 @@ compose-remote-player-view = { module = "androidx.compose.remote:remote-player-v
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
 androidx-test-ext-ktx = { module = "androidx.test.ext:junit-ktx", version.ref = "androidxTestExt" }
 junit = { module = "junit:junit", version.ref = "junit" }
+# The BOM sets the versions of the two without one.
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit6" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+junit-vintage-engine = { module = "org.junit.vintage:junit-vintage-engine" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 truth = { module = "com.google.truth:truth", version.ref = "truth" }
