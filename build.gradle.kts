@@ -24,6 +24,10 @@ val publishedVersion: String =
       "$major.$minor.${patch + 1}-SNAPSHOT"
     }
 
+val junitBom = libs.junit.bom
+val junitVintageEngine = libs.junit.vintage.engine
+val junitPlatformLauncher = libs.junit.platform.launcher
+
 subprojects {
   apply(plugin = "com.ncorti.ktfmt.gradle")
 
@@ -39,6 +43,21 @@ subprojects {
       com.ncorti.ktfmt.gradle.TrailingCommaManagementStrategy.COMPLETE
     )
   }
+
+  // Unit tests run on JUnit 6. The JUnit 4 ones run on its vintage engine; without that engine the
+  // platform leaves them out and still reports success. Not compose-preview's own render tasks
+  // (`composePreviewRender`, ...), which are JUnit 4.
+  tasks.withType<Test>().configureEach {
+    if (!name.startsWith("composePreview")) useJUnitPlatform()
+  }
+  configurations
+    .matching { it.name == "testRuntimeOnly" }
+    .configureEach {
+      val dependencies = project.dependencies
+      dependencies.add(name, dependencies.platform(junitBom))
+      dependencies.add(name, junitVintageEngine)
+      dependencies.add(name, junitPlatformLauncher)
+    }
 
   tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
