@@ -17,21 +17,18 @@ package ee.schimke.flexpress
 
 import androidx.compose.remote.creation.compose.state.rf
 import com.google.common.truth.Truth.assertThat
+import de.infix.testBalloon.framework.core.testSuite
 import org.junit.Assert.assertThrows
-import org.junit.Test
 
 /** The characters a [VariableFontGlyphs] can draw from a RemoteString. */
-class VariableFontGlyphsTest {
-  @Test
-  fun charactersOutsideTheBmpAreRefused() {
+val VariableFontGlyphsTest by testSuite {
+  test("characters outside the bmp are refused") {
     val e =
       assertThrows(IllegalArgumentException::class.java) {
         variableFontGlyphs(font, "a😀", mapOf("wght" to 400f.rf), emptyMap(), emptyMap())
       }
     assertThat(e).hasMessageThat().contains("U+1F600")
   }
-
-  private companion object {
-    val font = testFonts[1].font
-  }
 }
+
+private val font = testFonts[1].font

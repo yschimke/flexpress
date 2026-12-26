@@ -17,19 +17,17 @@
 package ee.schimke.flexpress
 
 import com.google.common.truth.Truth.assertThat
-import org.junit.Test
+import de.infix.testBalloon.framework.core.testSuite
 
 /** A composite component's offset is transformed with it only when the font says so. */
-class ComponentOffsetTest {
-  @Test
-  fun unscaledOffsetIsInTheCompositesUnits() {
+val ComponentOffsetTest by testSuite {
+  test("unscaled offset is in the composites units") {
     val c = Glyf.Component(0, 10, 20, 2f, 0f, 0f, 3f)
     assertThat(c.offsetX(10f, 20f)).isEqualTo(10f)
     assertThat(c.offsetY(10f, 20f)).isEqualTo(20f)
   }
 
-  @Test
-  fun scaledOffsetIsTransformedWithTheComponent() {
+  test("scaled offset is transformed with the component") {
     val c = Glyf.Component(0, 10, 20, 2f, 0.5f, 0.25f, 3f, scaledOffset = true)
     assertThat(c.offsetX(10f, 20f)).isEqualTo(10f * 2f + 20f * 0.25f)
     assertThat(c.offsetY(10f, 20f)).isEqualTo(10f * 0.5f + 20f * 3f)

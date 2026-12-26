@@ -17,17 +17,16 @@ package ee.schimke.flexpress
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import de.infix.testBalloon.framework.core.testSuite
 import java.io.File
-import org.junit.Test
 
 /**
  * [VariableFont.shape] against HarfBuzz: the expected glyph ids are what `hb-shape` produces with
  * the same `GSUB` features ([DEFAULT_FEATURES]) and the joining, positioning and variation features
  * turned off. Regenerate them with uharfbuzz, `hb.shape(font, buf, {"init": False, ...})`.
  */
-class ShapingTest {
-  @Test
-  fun firaCodeLigaturesMatchHarfBuzz() {
+val ShapingTest by testSuite {
+  testSuite("fira code ligatures match harf buzz") {
     val font = font("fira_code")
     val expected =
       mapOf(
@@ -44,20 +43,20 @@ class ShapingTest {
         "&&" to listOf(277, 284),
       )
     for ((text, glyphs) in expected) {
-      assertWithMessage(text).that(font.shape(text)).isEqualTo(glyphs)
+      test(text) {
+        assertWithMessage(text).that(font.shape(text)).isEqualTo(glyphs)
+      }
     }
   }
 
-  @Test
-  fun ligaturesChangeTheGlyphs() {
+  test("ligatures change the glyphs") {
     val font = font("fira_code")
     val text = "=>"
     val unshaped = text.map { font.glyphId(it.code) }
     assertThat(font.shape(text)).isNotEqualTo(unshaped)
   }
 
-  @Test
-  fun arabicJoiningMatchesHarfBuzz() {
+  testSuite("arabic joining matches harf buzz") {
     val font = font("noto_sans_arabic")
     // HarfBuzz's full Arabic shaping, positioning off. HarfBuzz returns right-to-left runs in
     // visual order, as shape does. It also keeps a zero-width space glyph (1) for each joiner,
@@ -85,12 +84,13 @@ class ShapingTest {
         "في" to listOf(222, 91, 200, 45),
       )
     for ((text, glyphs) in expected) {
-      assertWithMessage(text).that(font.shape(text)).isEqualTo(glyphs)
+      test(text) {
+        assertWithMessage(text).that(font.shape(text)).isEqualTo(glyphs)
+      }
     }
   }
 
-  @Test
-  fun markPositionsMatchHarfBuzz() {
+  testSuite("mark positions match harf buzz") {
     val font = font("noto_sans_arabic")
     // HarfBuzz's full shaping with kerning and mark positioning, at the default location: each
     // glyph's id and absolute (x, y) in font units, in visual order, and the line's advance.
@@ -206,31 +206,32 @@ class ShapingTest {
       )
     val coords = font.normalize(emptyMap())
     for ((text, want) in expected) {
-      val glyphs = font.shapePositioned(text, emptyMap())
-      assertWithMessage(text).that(glyphs.map { it.id }).isEqualTo(want.glyphs)
-      val placement =
-        font.placeGlyphs(
-          glyphs,
-          emptyMap(),
-          0f,
-          { font.outline(glyphs[it].id, coords).advance },
-          { it },
-          Float::plus,
-        )
-      glyphs.indices.forEach { i ->
-        val (x, y) = want.positions[i]
-        assertWithMessage("$text glyph $i x").that(placement.x[i]).isWithin(1f).of(x.toFloat())
-        assertWithMessage("$text glyph $i y").that(glyphs[i].dy).isWithin(1f).of(y.toFloat())
+      test(text) {
+        val glyphs = font.shapePositioned(text, emptyMap())
+        assertWithMessage(text).that(glyphs.map { it.id }).isEqualTo(want.glyphs)
+        val placement =
+          font.placeGlyphs(
+            glyphs,
+            emptyMap(),
+            0f,
+            { font.outline(glyphs[it].id, coords).advance },
+            { it },
+            Float::plus,
+          )
+        glyphs.indices.forEach { i ->
+          val (x, y) = want.positions[i]
+          assertWithMessage("$text glyph $i x").that(placement.x[i]).isWithin(1f).of(x.toFloat())
+          assertWithMessage("$text glyph $i y").that(glyphs[i].dy).isWithin(1f).of(y.toFloat())
+        }
+        assertWithMessage("$text advance")
+          .that(placement.advance)
+          .isWithin(1f)
+          .of(want.advance.toFloat())
       }
-      assertWithMessage("$text advance")
-        .that(placement.advance)
-        .isWithin(1f)
-        .of(want.advance.toFloat())
     }
   }
 
-  @Test
-  fun syriacJoiningMatchesHarfBuzz() {
+  testSuite("syriac joining matches harf buzz") {
     val font = font("noto_sans_syriac")
     // HarfBuzz's full Syriac shaping, positioning off. The words marked * draw differently
     // without fin2, fin3 and med2: each has an Alaph after a letter that cannot join it.
@@ -251,12 +252,13 @@ class ShapingTest {
         "\u0710\u0712\u0710" to listOf(177, 13, 4),
       )
     for ((text, glyphs) in expected) {
-      assertWithMessage(text).that(font.shape(text)).isEqualTo(glyphs)
+      test(text) {
+        assertWithMessage(text).that(font.shape(text)).isEqualTo(glyphs)
+      }
     }
   }
 
-  @Test
-  fun combiningMarksComposeWhenTheFontHasTheComposite() {
+  test("combining marks compose when the font has the composite") {
     // Google Sans Flex has é but no combining acute: HarfBuzz composes e + U+0301 into é.
     val font = font("google_sans_flex_wght_rond")
     assertThat(font.shape("Cafe\u0301")).isEqualTo(listOf(10, 57, 75, 71))
@@ -265,8 +267,7 @@ class ShapingTest {
     assertThat(font.shape("\u212A")).isEqualTo(font.shape("K"))
   }
 
-  @Test
-  fun normalizationFollowsTheFontsGlyphs() {
+  test("normalization follows the fonts glyphs") {
     val e = 'e'.code
     val acute = 0x0301
     val eAcute = 0x00E9
@@ -290,8 +291,7 @@ class ShapingTest {
       .inOrder()
   }
 
-  @Test
-  fun joiningFormsFollowTheUnicodeAlgorithm() {
+  test("joining forms follow the unicode algorithm") {
     // beh (dual), alef (right), fatha (transparent), tatweel (join causing), zwnj (non joining);
     // Syriac beth (dual), waw (right), dalath (Dalath-Rish group), alaph (Alaph group).
     fun forms(text: String) = joiningForms(text.codePoints().toArray()).toList()
@@ -316,8 +316,7 @@ class ShapingTest {
     assertThat(forms("\u0712\u0710\u0712")).containsExactly(init, med2, isol).inOrder()
   }
 
-  @Test
-  fun numbersStayLeftToRightInsideRightToLeftText() {
+  test("numbers stay left to right inside right to left text") {
     val font = font("noto_sans_arabic")
     // A right-to-left paragraph: the Arabic-Indic digits are a left-to-right run, drawn in reading
     // order at the left end of the line, then the space, then the word, itself right to left.
@@ -327,8 +326,7 @@ class ShapingTest {
       .isEqualTo(digits + font.shape(" ") + font.shape("سنة"))
   }
 
-  @Test
-  fun mixedDirectionRunsAreInVisualOrder() {
+  test("mixed direction runs are in visual order") {
     val font = font("noto_sans_arabic")
     val latin = font.shape("Hi ")
     val arabic = font.shape("مرحبا")
@@ -338,8 +336,7 @@ class ShapingTest {
     assertThat(font.shape("مرحبا Hi")).isEqualTo(font.shape("Hi") + font.shape(" ") + arabic)
   }
 
-  @Test
-  fun bracketsMirrorInRightToLeftRuns() {
+  test("brackets mirror in right to left runs") {
     val font = font("noto_sans_arabic")
     val shaped = font.shape("(سلام)")
     // Visually the run is reversed, so its closing parenthesis is drawn first, as "(" mirrored.
@@ -347,8 +344,7 @@ class ShapingTest {
     assertThat(shaped.last()).isEqualTo(font.shape(")").single())
   }
 
-  @Test
-  fun marksTakeHarfBuzzOrder() {
+  test("marks take harf buzz order") {
     fun order(text: String) = canonicalMarkOrder(text.codePoints().toArray()).toList()
     val shaddaFirst = listOf(0x0633, 0x0651, 0x064E)
     // Shadda before fatha whichever was typed first, as HarfBuzz orders them.
@@ -365,13 +361,12 @@ class ShapingTest {
     assertThat(canonicalMarkOrder(plain)).isSameInstanceAs(plain)
   }
 
-  @Test
-  fun textWithoutLookupsIsCmap() {
+  test("text without lookups is cmap") {
     val font = testFonts[1].font // Roboto Flex: no default GSUB lookups for these letters
     val text = "Hamburg"
     assertThat(font.shape(text)).isEqualTo(text.map { font.glyphId(it.code) })
   }
-
-  private fun font(name: String): VariableFont =
-    VariableFont.parse(File(fontsDir, "res/raw/$name.ttf").readBytes())
 }
+
+private fun font(name: String): VariableFont =
+  VariableFont.parse(File(fontsDir, "res/raw/$name.ttf").readBytes())

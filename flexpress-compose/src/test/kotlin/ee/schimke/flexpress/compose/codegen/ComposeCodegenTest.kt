@@ -17,60 +17,57 @@
 package ee.schimke.flexpress.compose.codegen
 
 import com.google.common.truth.Truth.assertWithMessage
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.flexpress.codegen.CodegenTarget
 import ee.schimke.flexpress.codegen.VariableFontCodegen
 import ee.schimke.flexpress.compose.robotoFlex
 import java.io.File
-import org.junit.Test
 
 /**
  * The sources in `src/debug/.../compose/generated` are what [VariableFontCodegen] makes of [specs]
  * for Compose UI. Set `CODEGEN_WRITE=1` to regenerate them.
  */
-class ComposeCodegenTest {
-  @Test
-  fun generatedSourcesAreUpToDate() {
+val ComposeCodegenTest by testSuite {
+  test("generated sources are up to date") {
     val update = System.getenv("CODEGEN_WRITE") == "1"
     val stale = specs.filterNot { it.write(update) }.map { it.function }
     if (!update) {
       assertWithMessage("stale generated sources; run with CODEGEN_WRITE=1").that(stale).isEmpty()
     }
   }
-
-  internal class Spec(
-    val function: String,
-    val text: String,
-    val axes: List<String>,
-    val standalone: Boolean,
-  ) {
-    fun write(update: Boolean): Boolean =
-      VariableFontCodegen.write(
-        File("src/debug/kotlin"),
-        "ee.schimke.flexpress.compose.generated",
-        function,
-        robotoFlex.font,
-        robotoFlex.name,
-        text,
-        axes,
-        fileHeader =
-          File("src/test/kotlin/ee/schimke/flexpress/compose/TestFonts.kt")
-            .readLines()
-            .take(15)
-            .joinToString("\n"),
-        update = update,
-        target = CodegenTarget.ComposeUi,
-        standalone = standalone,
-      )
-  }
-
-  companion object {
-    internal val specs =
-      listOf(
-        // Through flexpress-compose's VariableFontText.
-        Spec("HamburgWght", "Hamburg", listOf("wght"), standalone = false),
-        // Drawing it themselves, with only Compose UI: key outlines, then forms.
-        Spec("HamburgWghtStandalone", "Hamburg", listOf("wght"), standalone = true),
-        Spec("HamburgWghtSlntStandalone", "Hamburg", listOf("wght", "slnt"), standalone = true),
-      )
-  }
 }
+
+private class Spec(
+  val function: String,
+  val text: String,
+  val axes: List<String>,
+  val standalone: Boolean,
+) {
+  fun write(update: Boolean): Boolean =
+    VariableFontCodegen.write(
+      File("src/debug/kotlin"),
+      "ee.schimke.flexpress.compose.generated",
+      function,
+      robotoFlex.font,
+      robotoFlex.name,
+      text,
+      axes,
+      fileHeader =
+        File("src/test/kotlin/ee/schimke/flexpress/compose/TestFonts.kt")
+          .readLines()
+          .take(15)
+          .joinToString("\n"),
+      update = update,
+      target = CodegenTarget.ComposeUi,
+      standalone = standalone,
+    )
+}
+
+private val specs =
+  listOf(
+    // Through flexpress-compose's VariableFontText.
+    Spec("HamburgWght", "Hamburg", listOf("wght"), standalone = false),
+    // Drawing it themselves, with only Compose UI: key outlines, then forms.
+    Spec("HamburgWghtStandalone", "Hamburg", listOf("wght"), standalone = true),
+    Spec("HamburgWghtSlntStandalone", "Hamburg", listOf("wght", "slnt"), standalone = true),
+  )

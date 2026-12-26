@@ -29,6 +29,12 @@ Declarations shared between modules but not meant for apps are public behind
   squash-merged, so the title is the commit. The `PR Title` workflow checks it.
 - **Run the formatter before committing.** CI runs `./gradlew ktfmtCheck`; run
   `./gradlew ktfmtFormat` first.
+- **Write tests with TestBalloon**: `val FooTest by testSuite { test("what it does") { … } }`. Loop
+  around `test`, not inside one, so each case is a test with its own name. Robolectric tests go in a
+  `RobolectricTestSuiteContent` class registered with `robolectricTestSuite` in its package's
+  `RobolectricSuites.kt`, not in the same file. A file-level value is set up while tests are
+  discovered, outside Robolectric: make one that needs Android a getter. `--tests` needs a trailing
+  wildcard (`'*FooTest*'`).
 - **The public API is tracked.** A change to it updates the module's `api/current.api`:
   `./gradlew metalavaGenerateSignature` (core) or `metalavaGenerateSignatureRelease` (Android
   modules). CI runs `metalavaCheckCompatibility`.

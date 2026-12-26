@@ -51,17 +51,14 @@ import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertWithMessage
+import de.infix.testBalloon.framework.core.JUnit4RulesContext
+import de.infix.testBalloon.framework.core.testSuite
+import de.infix.testBalloon.integration.robolectric.RobolectricTestSuiteContent
 import ee.schimke.flexpress.VariableTextOutlineEvaluator
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /**
  * Compares [VariableFontText] with the platform's own text in the same font and variation settings
@@ -76,317 +73,321 @@ import org.robolectric.annotation.GraphicsMode
  * Every case animates its axes through [VariableFontText]'s draw-time values rather than fixing
  * them, so this also covers the animated path.
  */
-@Config(sdk = [35], qualifiers = "w800dp-h400dp-xhdpi")
-@RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-class RenderFidelityTest {
-  @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
+internal class RenderFidelityTestContent :
+  RobolectricTestSuiteContent({
+    testFixture {
+      object : JUnit4RulesContext() {
+        val composeRule = rule(createAndroidComposeRule<ComponentActivity>())
 
-  @Test
-  fun everyTestedAxisAtItsExtremes() {
-    val cases = testFonts.flatMap { testFont ->
-      testFont.axes.flatMap { axis ->
-        val info = testFont.font.axes.first { it.tag == axis }
-        listOf(info.minValue, info.maxValue).map { Case(testFont, mapOf(axis to it)) }
-      }
-    }
-    check(cases)
-  }
+        var current by mutableStateOf<Case?>(null)
 
-  @Test
-  fun severalAxesAtOnce() {
-    check(
-      listOf(
-        Case(googleSansFlex, mapOf("wght" to 800f, "ROND" to 100f)),
-        Case(googleSansFlex, mapOf("wght" to 250f, "ROND" to 40f)),
-        Case(robotoFlex, mapOf("wght" to 750f, "wdth" to 120f, "slnt" to -10f)),
-        Case(testFonts[2], mapOf("wght" to 900f, "slnt" to -15f, "CASL" to 1f, "MONO" to 1f)),
-        Case(testFonts[3], mapOf("wght" to 300f, "opsz" to 144f, "SOFT" to 100f)),
-      ),
-    )
-  }
+        var lineLayout: TextLayoutResult? = null
 
-  /** The outline tolerance is tight enough to catch an instance a few percent off. */
-  @Test
-  fun aSlightlyWrongInstanceIsCaught() {
-    for ((testFont, values, wrong) in
-      listOf(
-        Triple(robotoFlex, mapOf("wght" to 400f), mapOf("wght" to 430f)),
-        Triple(googleSansFlex, mapOf("wght" to 400f), mapOf("wght" to 420f)),
-        Triple(robotoFlex, mapOf("wdth" to 100f), mapOf("wdth" to 104f)),
-      )) {
-      val case = Case(testFont, values)
-      val typeface = platformTypeface(case)
-      val worst = TEXT.maxOf { outlineDifference(case, typeface, it.toString(), wrong) }
-      assertWithMessage("$case drawn at $wrong").that(worst).isGreaterThan(OUTLINE_TOLERANCE)
-      val right = TEXT.maxOf { outlineDifference(case, typeface, it.toString()) }
-      assertWithMessage("$case").that(right).isAtMost(OUTLINE_TOLERANCE)
-    }
-  }
+        val baselines = HashMap<String, Float>()
 
-  private fun check(cases: List<Case>) {
-    val report = StringBuilder()
-    val failures = mutableListOf<String>()
-    for (case in cases) {
-      show(case)
-      val whole = drawRoot()
-      // Kerned, like the composable and the platform, at the case's own location.
-      val origins = VariableTextOutlineEvaluator.glyphOrigins(case.testFont.font, TEXT, case.values)
-      val scale = SIZE_PX / case.testFont.font.unitsPerEm
-      val layout = lineLayout!!
+        fun check(case: Case) {
+          show(case)
+          val whole = drawRoot()
+          // Kerned, like the composable and the platform, at the case's own location.
+          val origins =
+            VariableTextOutlineEvaluator.glyphOrigins(case.testFont.font, TEXT, case.values)
+          val scale = SIZE_PX / case.testFont.font.unitsPerEm
+          val layout = lineLayout!!
 
-      var worstInk = 0f
-      var worstInkGlyph = ' '
-      var worstCentroid = 0f
-      var worstCentroidGlyph = ' '
-      var worstPosition = 0f
-      var worstInkRatio = 0f
-      var worstOutline = 0f
-      var worstOutlineGlyph = ' '
-      val typeface = platformTypeface(case)
-      TEXT.indices.forEach { i ->
-        val outline = outlineDifference(case, typeface, TEXT[i].toString())
-        if (outline > worstOutline) {
-          worstOutline = outline
-          worstOutlineGlyph = TEXT[i]
+          var worstInk = 0f
+          var worstInkGlyph = ' '
+          var worstCentroid = 0f
+          var worstCentroidGlyph = ' '
+          var worstPosition = 0f
+          var worstInkRatio = 0f
+          var worstOutline = 0f
+          var worstOutlineGlyph = ' '
+          val typeface = platformTypeface(case)
+          TEXT.indices.forEach { i ->
+            val outline = outlineDifference(case, typeface, TEXT[i].toString())
+            if (outline > worstOutline) {
+              worstOutline = outline
+              worstOutlineGlyph = TEXT[i]
+            }
+            val mine = crop(whole, "mine$i")
+            val platform = crop(whole, "platform$i")
+            val ink = difference(mine, platform)
+            val centroid = centroidDistance(mine, platform)
+            val position =
+              abs(origins[i] * scale - layout.getHorizontalPosition(i, usePrimaryDirection = true))
+            if (ink > worstInk) {
+              worstInk = ink
+              worstInkGlyph = TEXT[i]
+            }
+            if (centroid > worstCentroid) {
+              worstCentroid = centroid
+              worstCentroidGlyph = TEXT[i]
+            }
+            worstPosition = maxOf(worstPosition, position)
+            worstInkRatio = maxOf(worstInkRatio, abs(ink(mine) / ink(platform) - 1f))
+          }
+          val line = difference(crop(whole, "mineLine"), crop(whole, "platformLine"))
+          val result =
+            ("$case: outline=%.4f ('$worstOutlineGlyph') glyph ink=%.4f ('$worstInkGlyph') ink mass=%.3f centroid=%.3fpx " +
+                "('$worstCentroidGlyph') origin=%.3fpx; line ink=%.4f")
+              .format(worstOutline, worstInk, worstInkRatio, worstCentroid, worstPosition, line)
+          assertWithMessage(result).that(worstOutline).isAtMost(OUTLINE_TOLERANCE)
+          assertWithMessage(result).that(worstInk).isAtMost(GLYPH_INK_TOLERANCE)
+          assertWithMessage(result).that(worstCentroid).isAtMost(CENTROID_TOLERANCE_PX)
+          assertWithMessage(result).that(worstPosition).isAtMost(POSITION_TOLERANCE_PX)
+          assertWithMessage(result).that(line).isAtMost(LINE_INK_TOLERANCE)
         }
-        val mine = crop(whole, "mine$i")
-        val platform = crop(whole, "platform$i")
-        val ink = difference(mine, platform)
-        val centroid = centroidDistance(mine, platform)
-        val position =
-          abs(origins[i] * scale - layout.getHorizontalPosition(i, usePrimaryDirection = true))
-        if (ink > worstInk) {
-          worstInk = ink
-          worstInkGlyph = TEXT[i]
+
+        fun show(case: Case) {
+          if (current == null) composeRule.setContent { current?.let { key(it) { Content(it) } } }
+          current = case
+          composeRule.waitForIdle()
         }
-        if (centroid > worstCentroid) {
-          worstCentroid = centroid
-          worstCentroidGlyph = TEXT[i]
+
+        @Composable
+        fun Content(case: Case) {
+          val family =
+            FontFamily(
+              Font(
+                case.testFont.file,
+                variationSettings =
+                  FontVariation.Settings(
+                    *case.values.map { (tag, v) -> FontVariation.Setting(tag, v) }.toTypedArray(),
+                  ),
+              ),
+            )
+          val style =
+            TextStyle(
+              color = Color.White,
+              fontSize = SIZE.sp,
+              fontFamily = family,
+              textMotion = TextMotion.Animated,
+            )
+          Column(Modifier.background(Color.Black)) {
+            Row {
+              TEXT.forEachIndexed { i, c ->
+                Cell("platform$i") {
+                  Platform(c.toString(), style, "platform$i") {
+                    baselines["platform$i"] = it.firstBaseline
+                  }
+                }
+              }
+            }
+            Row {
+              TEXT.forEachIndexed { i, c ->
+                Cell("mine$i") { Mine(case, c.toString(), "platform$i") }
+              }
+            }
+            Cell("platformLine", LINE_WIDTH) {
+              Platform(TEXT, style, "platformLine") {
+                baselines["platformLine"] = it.firstBaseline
+                lineLayout = it
+              }
+            }
+            Cell("mineLine", LINE_WIDTH) { Mine(case, TEXT, "platformLine") }
+          }
         }
-        worstPosition = maxOf(worstPosition, position)
-        worstInkRatio = maxOf(worstInkRatio, abs(ink(mine) / ink(platform) - 1f))
+
+        /** [VariableFontText] moved, at draw time only, onto the platform text's baseline. */
+        @Composable
+        fun Mine(case: Case, text: String, alignWith: String) {
+          val font = case.testFont.font
+          val ownBaseline = font.ascender * SIZE_PX / font.unitsPerEm
+          check(LocalDensity.current.density * SIZE == SIZE_PX)
+          VariableFontText(
+            text,
+            font,
+            axes = case.values.mapValues { (_, v) -> { v } },
+            fontSize = SIZE.sp,
+            modifier =
+              Modifier.drawWithContent {
+                translate(top = (baselines[alignWith] ?: ownBaseline) - ownBaseline) {
+                  this@drawWithContent.drawContent()
+                }
+              },
+            color = Color.White,
+            kerningLocation = case.values,
+          )
+        }
+
+        fun drawRoot(): Bitmap {
+          val root = composeRule.activity.window.decorView
+          val whole = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+          composeRule.runOnUiThread { root.draw(Canvas(whole)) }
+          return whole
+        }
+
+        fun crop(whole: Bitmap, tag: String): Bitmap {
+          val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow
+          return Bitmap.createBitmap(
+            whole,
+            bounds.left.roundToInt(),
+            bounds.top.roundToInt(),
+            bounds.width.roundToInt(),
+            bounds.height.roundToInt(),
+          )
+        }
       }
-      val line = difference(crop(whole, "mineLine"), crop(whole, "platformLine"))
-      val result =
-        ("$case: outline=%.4f ('$worstOutlineGlyph') glyph ink=%.4f ('$worstInkGlyph') ink mass=%.3f centroid=%.3fpx " +
-            "('$worstCentroidGlyph') origin=%.3fpx; line ink=%.4f")
-          .format(worstOutline, worstInk, worstInkRatio, worstCentroid, worstPosition, line)
-      report.appendLine(result)
-      if (
-        worstOutline > OUTLINE_TOLERANCE ||
-          worstInk > GLYPH_INK_TOLERANCE ||
-          worstCentroid > CENTROID_TOLERANCE_PX ||
-          worstPosition > POSITION_TOLERANCE_PX ||
-          line > LINE_INK_TOLERANCE
-      ) {
-        failures += result
-      }
-    }
-    println(report)
-    assertWithMessage(report.toString()).that(failures).isEmpty()
-  }
+    } asContextForEach
+      {
+        testSuite("every tested axis at its extremes") {
+          val cases = testFonts.flatMap { testFont ->
+            testFont.axes.flatMap { axis ->
+              val info = testFont.font.axes.first { it.tag == axis }
+              listOf(info.minValue, info.maxValue).map { Case(testFont, mapOf(axis to it)) }
+            }
+          }
+          for (case in cases) test("$case") { check(case) }
+        }
 
-  private class Case(val testFont: TestFont, val values: Map<String, Float>) {
-    override fun toString(): String = "$testFont $values"
-  }
+        testSuite("several axes at once") {
+          for (case in
+            listOf(
+              Case(googleSansFlex, mapOf("wght" to 800f, "ROND" to 100f)),
+              Case(googleSansFlex, mapOf("wght" to 250f, "ROND" to 40f)),
+              Case(robotoFlex, mapOf("wght" to 750f, "wdth" to 120f, "slnt" to -10f)),
+              Case(testFonts[2], mapOf("wght" to 900f, "slnt" to -15f, "CASL" to 1f, "MONO" to 1f)),
+              Case(testFonts[3], mapOf("wght" to 300f, "opsz" to 144f, "SOFT" to 100f)),
+            )) test("$case") { check(case) }
+        }
 
-  private var current by mutableStateOf<Case?>(null)
-  private var lineLayout: TextLayoutResult? = null
-  private val baselines = HashMap<String, Float>()
-
-  private fun show(case: Case) {
-    if (current == null) composeRule.setContent { current?.let { key(it) { Content(it) } } }
-    current = case
-    composeRule.waitForIdle()
-  }
-
-  @Composable
-  private fun Content(case: Case) {
-    val family =
-      FontFamily(
-        Font(
-          case.testFont.file,
-          variationSettings =
-            FontVariation.Settings(
-              *case.values.map { (tag, v) -> FontVariation.Setting(tag, v) }.toTypedArray(),
-            ),
-        ),
-      )
-    val style =
-      TextStyle(
-        color = Color.White,
-        fontSize = SIZE.sp,
-        fontFamily = family,
-        textMotion = TextMotion.Animated,
-      )
-    Column(Modifier.background(Color.Black)) {
-      Row {
-        TEXT.forEachIndexed { i, c ->
-          Cell("platform$i") {
-            Platform(c.toString(), style, "platform$i") {
-              baselines["platform$i"] = it.firstBaseline
+        /** The outline tolerance is tight enough to catch an instance a few percent off. */
+        testSuite("a slightly wrong instance is caught") {
+          for ((testFont, values, wrong) in
+            listOf(
+              Triple(robotoFlex, mapOf("wght" to 400f), mapOf("wght" to 430f)),
+              Triple(googleSansFlex, mapOf("wght" to 400f), mapOf("wght" to 420f)),
+              Triple(robotoFlex, mapOf("wdth" to 100f), mapOf("wdth" to 104f)),
+            )) {
+            test("$testFont at $values, drawn at $wrong") {
+              val case = Case(testFont, values)
+              val typeface = platformTypeface(case)
+              val worst = TEXT.maxOf { outlineDifference(case, typeface, it.toString(), wrong) }
+              assertWithMessage("$case drawn at $wrong")
+                .that(worst)
+                .isGreaterThan(OUTLINE_TOLERANCE)
+              val right = TEXT.maxOf { outlineDifference(case, typeface, it.toString()) }
+              assertWithMessage("$case").that(right).isAtMost(OUTLINE_TOLERANCE)
             }
           }
         }
       }
-      Row {
-        TEXT.forEachIndexed { i, c -> Cell("mine$i") { Mine(case, c.toString(), "platform$i") } }
-      }
-      Cell("platformLine", LINE_WIDTH) {
-        Platform(TEXT, style, "platformLine") {
-          baselines["platformLine"] = it.firstBaseline
-          lineLayout = it
-        }
-      }
-      Cell("mineLine", LINE_WIDTH) { Mine(case, TEXT, "platformLine") }
-    }
-  }
+  })
 
-  @Composable
-  private fun Cell(tag: String, width: Int = CELL, content: @Composable () -> Unit) {
-    Box(Modifier.size(width.dp, CELL_HEIGHT.dp).testTag(tag)) {
-      Box(Modifier.padding(start = MARGIN.dp)) { content() }
-    }
-  }
+private class Case(val testFont: TestFont, val values: Map<String, Float>) {
+  override fun toString(): String = "$testFont $values"
+}
 
-  @Composable
-  private fun Platform(
-    text: String,
-    style: TextStyle,
-    tag: String,
-    onLayout: (TextLayoutResult) -> Unit,
-  ) {
-    BasicText(
-      text,
-      style = style,
-      softWrap = false,
-      maxLines = 1,
-      overflow = TextOverflow.Visible,
-      onTextLayout = onLayout,
-    )
-  }
-
-  /** [VariableFontText] moved, at draw time only, onto the platform text's baseline. */
-  @Composable
-  private fun Mine(case: Case, text: String, alignWith: String) {
-    val font = case.testFont.font
-    val ownBaseline = font.ascender * SIZE_PX / font.unitsPerEm
-    check(LocalDensity.current.density * SIZE == SIZE_PX)
-    VariableFontText(
-      text,
-      font,
-      axes = case.values.mapValues { (_, v) -> { v } },
-      fontSize = SIZE.sp,
-      modifier =
-        Modifier.drawWithContent {
-          translate(top = (baselines[alignWith] ?: ownBaseline) - ownBaseline) {
-            this@drawWithContent.drawContent()
-          }
-        },
-      color = Color.White,
-      kerningLocation = case.values,
-    )
-  }
-
-  /** The platform's typeface for [case]: the font file instanced with its variation settings. */
-  private fun platformTypeface(case: Case): Typeface =
-    Typeface.Builder(case.testFont.file)
-      .setFontVariationSettings(case.values.entries.joinToString(",") { (tag, v) -> "'$tag' $v" })
-      .build()
-
-  /**
-   * The platform's own outline of [glyph] (`Paint.getTextPath`, unhinted) against this library's,
-   * both filled with the same antialiasing: the outlines alone, without the platform's text gamma.
-   */
-  private fun outlineDifference(
-    case: Case,
-    typeface: Typeface,
-    glyph: String,
-    drawn: Map<String, Float> = case.values,
-  ): Float {
-    val x0 = MARGIN * 2f
-    val baseline = CELL_HEIGHT * 1.5f
-    val platformPath = android.graphics.Path()
-    Paint()
-      .apply {
-        this.typeface = typeface
-        textSize = SIZE_PX
-        isSubpixelText = true
-        isLinearText = true
-        hinting = Paint.HINTING_OFF
-      }
-      .getTextPath(glyph, 0, glyph.length, x0, baseline, platformPath)
-    val evaluator =
-      VariableTextOutlineEvaluator(
-        VariableTextOutlineEvaluator.exactOutline(
-          case.testFont.font,
-          glyph,
-          case.values.keys.toList(),
-        ),
-      )
-    val renderer = VariableFontTextRenderer(evaluator)
-    val scale = SIZE_PX / evaluator.unitsPerEm
-    renderer.update(case.values.keys.map { drawn.getValue(it) }.toFloatArray(), scale)
-    val mine = android.graphics.Path(renderer.path.asAndroidPath())
-    mine.offset(x0, baseline - evaluator.ascender * scale)
-    return difference(fill(platformPath), fill(mine))
-  }
-
-  private fun fill(path: android.graphics.Path): Bitmap {
-    val bitmap = Bitmap.createBitmap(CELL * 2, CELL_HEIGHT * 2, Bitmap.Config.ARGB_8888)
-    Canvas(bitmap).apply {
-      drawColor(android.graphics.Color.BLACK)
-      drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE })
-    }
-    return bitmap
-  }
-
-  private fun drawRoot(): Bitmap {
-    val root = composeRule.activity.window.decorView
-    val whole = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
-    composeRule.runOnUiThread { root.draw(Canvas(whole)) }
-    return whole
-  }
-
-  private fun crop(whole: Bitmap, tag: String): Bitmap {
-    val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow
-    return Bitmap.createBitmap(
-      whole,
-      bounds.left.roundToInt(),
-      bounds.top.roundToInt(),
-      bounds.width.roundToInt(),
-      bounds.height.roundToInt(),
-    )
-  }
-
-  private companion object {
-    const val TEXT = "Hamburgefonstiv"
-    const val SIZE = 28
-    const val SIZE_PX = 56f
-    const val CELL = 52
-    const val CELL_HEIGHT = 48
-    const val MARGIN = 8
-    const val LINE_WIDTH = 400
-    /**
-     * Outlines filled alike agree to about 0.02, and to 0.04 for Google Sans Flex's hairline
-     * (`wght` 1), where a stroke is a fraction of a pixel and any edge difference is a large part
-     * of its ink.
-     */
-    const val OUTLINE_TOLERANCE = 0.05f
-
-    /**
-     * Platform text is drawn with a text gamma and contrast boost that a filled path is not: the
-     * platform's glyphs carry 3–15% more ink at the same outline, and up to 22% at a hairline. The
-     * same boost brightens half-covered stems more than pixel-aligned ones, which moves a hairline
-     * glyph's ink centroid by about a pixel; elsewhere centroids agree to under half a pixel.
-     */
-    const val GLYPH_INK_TOLERANCE = 0.25f
-    const val CENTROID_TOLERANCE_PX = 1.25f
-    const val POSITION_TOLERANCE_PX = 0.1f
-    const val LINE_INK_TOLERANCE = 0.25f
+@Composable
+private fun Cell(tag: String, width: Int = CELL, content: @Composable () -> Unit) {
+  Box(Modifier.size(width.dp, CELL_HEIGHT.dp).testTag(tag)) {
+    Box(Modifier.padding(start = MARGIN.dp)) { content() }
   }
 }
+
+@Composable
+private fun Platform(
+  text: String,
+  style: TextStyle,
+  tag: String,
+  onLayout: (TextLayoutResult) -> Unit,
+) {
+  BasicText(
+    text,
+    style = style,
+    softWrap = false,
+    maxLines = 1,
+    overflow = TextOverflow.Visible,
+    onTextLayout = onLayout,
+  )
+}
+
+/** The platform's typeface for [case]: the font file instanced with its variation settings. */
+private fun platformTypeface(case: Case): Typeface =
+  Typeface.Builder(case.testFont.file)
+    .setFontVariationSettings(case.values.entries.joinToString(",") { (tag, v) -> "'$tag' $v" })
+    .build()
+
+/**
+ * The platform's own outline of [glyph] (`Paint.getTextPath`, unhinted) against this library's,
+ * both filled with the same antialiasing: the outlines alone, without the platform's text gamma.
+ */
+private fun outlineDifference(
+  case: Case,
+  typeface: Typeface,
+  glyph: String,
+  drawn: Map<String, Float> = case.values,
+): Float {
+  val x0 = MARGIN * 2f
+  val baseline = CELL_HEIGHT * 1.5f
+  val platformPath = android.graphics.Path()
+  Paint()
+    .apply {
+      this.typeface = typeface
+      textSize = SIZE_PX
+      isSubpixelText = true
+      isLinearText = true
+      hinting = Paint.HINTING_OFF
+    }
+    .getTextPath(glyph, 0, glyph.length, x0, baseline, platformPath)
+  val evaluator =
+    VariableTextOutlineEvaluator(
+      VariableTextOutlineEvaluator.exactOutline(
+        case.testFont.font,
+        glyph,
+        case.values.keys.toList(),
+      ),
+    )
+  val renderer = VariableFontTextRenderer(evaluator)
+  val scale = SIZE_PX / evaluator.unitsPerEm
+  renderer.update(case.values.keys.map { drawn.getValue(it) }.toFloatArray(), scale)
+  val mine = android.graphics.Path(renderer.path.asAndroidPath())
+  mine.offset(x0, baseline - evaluator.ascender * scale)
+  return difference(fill(platformPath), fill(mine))
+}
+
+private fun fill(path: android.graphics.Path): Bitmap {
+  val bitmap = Bitmap.createBitmap(CELL * 2, CELL_HEIGHT * 2, Bitmap.Config.ARGB_8888)
+  Canvas(bitmap).apply {
+    drawColor(android.graphics.Color.BLACK)
+    drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE })
+  }
+  return bitmap
+}
+
+private const val TEXT = "Hamburgefonstiv"
+
+private const val SIZE = 28
+
+private const val SIZE_PX = 56f
+
+private const val CELL = 52
+
+private const val CELL_HEIGHT = 48
+
+private const val MARGIN = 8
+
+private const val LINE_WIDTH = 400
+
+/**
+ * Outlines filled alike agree to about 0.02, and to 0.04 for Google Sans Flex's hairline (`wght`
+ * 1), where a stroke is a fraction of a pixel and any edge difference is a large part of its ink.
+ */
+private const val OUTLINE_TOLERANCE = 0.05f
+
+/**
+ * Platform text is drawn with a text gamma and contrast boost that a filled path is not: the
+ * platform's glyphs carry 3–15% more ink at the same outline, and up to 22% at a hairline. The same
+ * boost brightens half-covered stems more than pixel-aligned ones, which moves a hairline glyph's
+ * ink centroid by about a pixel; elsewhere centroids agree to under half a pixel.
+ */
+private const val GLYPH_INK_TOLERANCE = 0.25f
+
+private const val CENTROID_TOLERANCE_PX = 1.25f
+
+private const val POSITION_TOLERANCE_PX = 0.1f
+
+private const val LINE_INK_TOLERANCE = 0.25f
 
 /**
  * The summed absolute difference in luminance over the summed ink of the two: 0 when identical, 1

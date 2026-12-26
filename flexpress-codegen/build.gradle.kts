@@ -2,6 +2,7 @@ plugins {
   alias(libs.plugins.kotlin.jvm)
   alias(libs.plugins.maven.publish)
   alias(libs.plugins.metalava)
+  alias(libs.plugins.testballoon)
 }
 
 description = "Generates a variable-font text outline as Kotlin source at build time."
@@ -17,6 +18,6 @@ dependencies {
   implementation(projects.flexpressCore)
 
   testImplementation(testFixtures(projects.flexpressCore))
-  testImplementation(libs.junit)
+  testImplementation(libs.testballoon.framework.core)
   testImplementation(libs.truth)
 }
