@@ -17,20 +17,18 @@
 package ee.schimke.flexpress
 
 import com.google.common.truth.Truth.assertThat
-import org.junit.Test
+import de.infix.testBalloon.framework.core.testSuite
 
 /** [Gsub] on minimal hand-built tables, for cases the bundled fonts don't have. */
-class GsubTest {
-  @Test
-  fun requiredFeatureAppliesOnceAcrossStages() {
+val GsubTest by testSuite {
+  test("required feature applies once across stages") {
     // 1 → 2 and 2 → 3 in one lookup: applied twice, glyph 1 would become 3.
     val gsub = gsub(SINGLE, u16(2, 10, 2, 2, 3) + u16(1, 2, 1, 2))
     val stages = listOf(setOf("isol"), setOf("fina"), setOf("medi"))
     assertThat(gsub.substitute(listOf(1), listOf(0), "DFLT", stages, emptyMap())).containsExactly(2)
   }
 
-  @Test
-  fun requiredFeatureAppliesInTheStageOfItsTag() {
+  test("required feature applies in the stage of its tag") {
     // Required fina maps 1 → 2; optional isol maps 2 → 3. Run in fina's own stage, after isol,
     // glyph 1 becomes 2; run in the first stage, isol would then turn it into 3.
     val gsub =
@@ -45,21 +43,18 @@ class GsubTest {
     assertThat(gsub.substitute(listOf(1), listOf(0), "DFLT", stages, emptyMap())).containsExactly(2)
   }
 
-  @Test
-  fun nullContextRuleSetMatchesNothing() {
+  test("null context rule set matches nothing") {
     // Format 1, glyph 1 covered, with a null rule set offset.
     val gsub = gsub(CONTEXT, u16(1, 8, 1, 0) + u16(1, 1, 1))
     assertThat(gsub.substitute(listOf(1, 1), "DFLT", emptySet())).containsExactly(1, 1)
   }
 
-  @Test
-  fun nullChainingRuleSetMatchesNothing() {
+  test("null chaining rule set matches nothing") {
     val gsub = gsub(CHAINING, u16(1, 8, 1, 0) + u16(1, 1, 1))
     assertThat(gsub.substitute(listOf(1, 1), "DFLT", emptySet())).containsExactly(1, 1)
   }
 
-  @Test
-  fun featureVariationsSubstituteAlternateFeatureAtMatchingCoords() {
+  test("feature variations substitute alternate feature at matching coords") {
     val scriptList = u16(1) + tag("DFLT") + u16(8) + u16(4, 0) + u16(0, 0xFFFF, 1, 0)
     // Default feature 0 ("rvrn") has 0 lookups; FeatureVariations substitutes lookup 0 when
     // axis 0 is in [0.5, 1.0].
@@ -89,8 +84,7 @@ class GsubTest {
       .containsExactly(6)
   }
 
-  @Test
-  fun ligatureTracksSkippedMarkComponents() {
+  test("ligature tracks skipped mark components") {
     // Ligature subtable: 1 + 2 -> 9 (format 1, coverage [1], 1 ligature set, 1 ligature 9 with
     // [2]).
     val subtable = u16(1, 8, 1, 14) + u16(1, 1, 1) + u16(1, 4) + u16(9, 2, 2)
@@ -117,67 +111,67 @@ class GsubTest {
     assertThat(ids).containsExactly(9, 10, 11).inOrder()
     assertThat(components).containsExactly(-1, 0, -1).inOrder()
   }
-
-  /**
-   * A `GSUB` table whose `DFLT` script's default language system has one required feature, with one
-   * lookup of [type] holding one [subtable].
-   */
-  private fun gsub(type: Int, subtable: ByteArray): Gsub =
-    gsub(listOf(Feature("rqrd", type, subtable)), required = 0)
-
-  /** A feature of a test table: its [tag] and one lookup of [type] holding one [subtable]. */
-  private class Feature(val tag: String, val type: Int, val subtable: ByteArray)
-
-  /**
-   * A `GSUB` table whose `DFLT` script's default language system has [features], feature `i` with
-   * lookup `i`, of which feature [required] is the required one and the rest are optional.
-   */
-  private fun gsub(features: List<Feature>, required: Int): Gsub {
-    val n = features.size
-    val optional = features.indices.filter { it != required }
-    // Script list: DFLT, whose script table has a default language system and no others.
-    val scriptList = u16(1) + tag("DFLT") + u16(8) + u16(4, 0) + u16(0, required, optional.size)
-    val scripts = scriptList + u16(*optional.toIntArray())
-    // Feature list: feature i with lookup i.
-    val featureRecords = 2 + n * 6
-    val featureList =
-      u16(n) +
-        features
-          .mapIndexed { i, f -> tag(f.tag) + u16(featureRecords + i * 6) }
-          .fold(ByteArray(0), ByteArray::plus) +
-        features.indices.map { u16(0, 1, it) }.fold(ByteArray(0), ByteArray::plus)
-    // Lookup list: lookup i with its one subtable, after the lookup tables.
-    val lookupTables = 2 + n * 2
-    var subtableAt = lookupTables + n * 8
-    val lookupOffsets = mutableListOf<Int>()
-    var lookups = ByteArray(0)
-    for ((i, f) in features.withIndex()) {
-      lookupOffsets += lookupTables + i * 8
-      lookups += u16(f.type, 0, 1, subtableAt - (lookupTables + i * 8))
-      subtableAt += f.subtable.size
-    }
-    val lookupList =
-      u16(n) +
-        u16(*lookupOffsets.toIntArray()) +
-        lookups +
-        features.map { it.subtable }.fold(ByteArray(0), ByteArray::plus)
-    val header = 10
-    val table =
-      u16(1, 0, header, header + scripts.size, header + scripts.size + featureList.size) +
-        scripts +
-        featureList +
-        lookupList
-    return Gsub(FontBytes(table), 0) { 0 }
-  }
-
-  private fun u16(vararg values: Int) =
-    ByteArray(values.size * 2) { (values[it / 2] shr (if (it % 2 == 0) 8 else 0)).toByte() }
-
-  private fun tag(tag: String) = tag.toByteArray(Charsets.US_ASCII)
-
-  private companion object {
-    const val SINGLE = 1
-    const val CONTEXT = 5
-    const val CHAINING = 6
-  }
 }
+
+/**
+ * A `GSUB` table whose `DFLT` script's default language system has one required feature, with one
+ * lookup of [type] holding one [subtable].
+ */
+private fun gsub(type: Int, subtable: ByteArray): Gsub =
+  gsub(listOf(Feature("rqrd", type, subtable)), required = 0)
+
+/** A feature of a test table: its [tag] and one lookup of [type] holding one [subtable]. */
+private class Feature(val tag: String, val type: Int, val subtable: ByteArray)
+
+/**
+ * A `GSUB` table whose `DFLT` script's default language system has [features], feature `i` with
+ * lookup `i`, of which feature [required] is the required one and the rest are optional.
+ */
+private fun gsub(features: List<Feature>, required: Int): Gsub {
+  val n = features.size
+  val optional = features.indices.filter { it != required }
+  // Script list: DFLT, whose script table has a default language system and no others.
+  val scriptList = u16(1) + tag("DFLT") + u16(8) + u16(4, 0) + u16(0, required, optional.size)
+  val scripts = scriptList + u16(*optional.toIntArray())
+  // Feature list: feature i with lookup i.
+  val featureRecords = 2 + n * 6
+  val featureList =
+    u16(n) +
+      features
+        .mapIndexed { i, f -> tag(f.tag) + u16(featureRecords + i * 6) }
+        .fold(ByteArray(0), ByteArray::plus) +
+      features.indices.map { u16(0, 1, it) }.fold(ByteArray(0), ByteArray::plus)
+  // Lookup list: lookup i with its one subtable, after the lookup tables.
+  val lookupTables = 2 + n * 2
+  var subtableAt = lookupTables + n * 8
+  val lookupOffsets = mutableListOf<Int>()
+  var lookups = ByteArray(0)
+  for ((i, f) in features.withIndex()) {
+    lookupOffsets += lookupTables + i * 8
+    lookups += u16(f.type, 0, 1, subtableAt - (lookupTables + i * 8))
+    subtableAt += f.subtable.size
+  }
+  val lookupList =
+    u16(n) +
+      u16(*lookupOffsets.toIntArray()) +
+      lookups +
+      features.map { it.subtable }.fold(ByteArray(0), ByteArray::plus)
+  val header = 10
+  val table =
+    u16(1, 0, header, header + scripts.size, header + scripts.size + featureList.size) +
+      scripts +
+      featureList +
+      lookupList
+  return Gsub(FontBytes(table), 0) { 0 }
+}
+
+private fun u16(vararg values: Int) =
+  ByteArray(values.size * 2) { (values[it / 2] shr (if (it % 2 == 0) 8 else 0)).toByte() }
+
+private fun tag(tag: String) = tag.toByteArray(Charsets.US_ASCII)
+
+private const val SINGLE = 1
+
+private const val CONTEXT = 5
+
+private const val CHAINING = 6

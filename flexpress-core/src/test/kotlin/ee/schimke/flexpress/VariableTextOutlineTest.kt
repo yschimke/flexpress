@@ -18,56 +18,56 @@ package ee.schimke.flexpress
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.math.abs
 import kotlin.random.Random
-import org.junit.Test
 
 /** [VariableTextOutline] is the font's outline everywhere, and [encode] loses nothing. */
-class VariableTextOutlineTest {
-
-  @Test
-  fun outlinesEqualTheFontEverywhere() {
+val VariableTextOutlineTest by testSuite {
+  testSuite("outlines equal the font everywhere") {
     for ((testFont, axes) in cases) {
-      val font = testFont.font
-      for (allowKeys in listOf(true, false)) {
-        val outline = font.outline(TEXT, axes, emptyMap(), emptyMap(), null, 0f, allowKeys)
-        val random = Random(7)
-        repeat(6) {
-          val location = axes.associateWith { tag ->
-            val a = font.axes.first { it.tag == tag }
-            a.minValue + (a.maxValue - a.minValue) * random.nextFloat()
+      test("$testFont $axes") {
+        val font = testFont.font
+        for (allowKeys in listOf(true, false)) {
+          val outline = font.outline(TEXT, axes, emptyMap(), emptyMap(), null, 0f, allowKeys)
+          val random = Random(7)
+          repeat(6) {
+            val location = axes.associateWith { tag ->
+              val a = font.axes.first { it.tag == tag }
+              a.minValue + (a.maxValue - a.minValue) * random.nextFloat()
+            }
+            val truth = coordinates(font.layout(TEXT, location, emptyMap()))
+            val ours = outline.evaluate(FloatArray(axes.size) { location.getValue(axes[it]) })
+            assertThat(ours.size).isEqualTo(truth.size)
+            val off = ours.indices.maxOf { abs(ours[it] - truth[it]) }
+            assertWithMessage("$testFont $axes keys=$allowKeys at $location")
+              .that(off)
+              .isLessThan(0.02f)
           }
-          val truth = coordinates(font.layout(TEXT, location, emptyMap()))
-          val ours = outline.evaluate(FloatArray(axes.size) { location.getValue(axes[it]) })
-          assertThat(ours.size).isEqualTo(truth.size)
-          val off = ours.indices.maxOf { abs(ours[it] - truth[it]) }
-          assertWithMessage("$testFont $axes keys=$allowKeys at $location")
-            .that(off)
-            .isLessThan(0.02f)
         }
       }
     }
   }
 
-  @Test
-  fun encodingRoundTripsExactly() {
+  testSuite("encoding round trips exactly") {
     for ((testFont, axes) in cases) {
-      for (allowKeys in listOf(true, false)) {
-        val outline =
-          testFont.font.outline(TEXT, axes, emptyMap(), emptyMap(), 44f, 1f / 16, allowKeys)
-        val encoded = outline.encode()
-        val decoded = VariableTextOutline.decode(*encoded.chunked(1000).toTypedArray())
-        assertWithMessage("$testFont $axes").that(decoded.encode()).isEqualTo(encoded)
-        val values =
-          FloatArray(axes.size) { i -> testFont.font.axes.first { it.tag == axes[i] }.maxValue }
-        assertThat(decoded.evaluate(values).toList()).isEqualTo(outline.evaluate(values).toList())
+      test("$testFont $axes") {
+        for (allowKeys in listOf(true, false)) {
+          val outline =
+            testFont.font.outline(TEXT, axes, emptyMap(), emptyMap(), 44f, 1f / 16, allowKeys)
+          val encoded = outline.encode()
+          val decoded = VariableTextOutline.decode(*encoded.chunked(1000).toTypedArray())
+          assertWithMessage("$testFont $axes").that(decoded.encode()).isEqualTo(encoded)
+          val values =
+            FloatArray(axes.size) { i -> testFont.font.axes.first { it.tag == axes[i] }.maxValue }
+          assertThat(decoded.evaluate(values).toList()).isEqualTo(outline.evaluate(values).toList())
+        }
       }
     }
   }
 
   /** Simplifying for a pixel size saves something; [SimplifiedOutlineTest] checks the pixels. */
-  @Test
-  fun simplifyingDropsTermsAndPoints() {
+  test("simplifying drops terms and points") {
     val font = testFonts[1].font
     val exact = font.outline(TEXT, listOf("wght", "slnt"))
     val simplified = font.outline(TEXT, listOf("wght", "slnt"), pixelSize = 44f)
@@ -78,36 +78,36 @@ class VariableTextOutlineTest {
     assertThat(simplified.encode().length).isLessThan(exact.encode().length)
   }
 
-  @Test
-  fun stepTentsMatchExactTentEvaluation() {
+  testSuite("step tents match exact tent evaluation") {
     val font = testFonts[1].font
     val wghtIndex = font.axes.indexOfFirst { it.tag == "wght" }
     val wghtAxis = font.axes[wghtIndex]
     val stepRight = Tent(wghtIndex, start = 0.5f, peak = 0.5f, end = 1f)
     val stepLeft = Tent(wghtIndex, start = -1f, peak = -0.5f, end = -0.5f)
     for (tent in listOf(stepRight, stepLeft)) {
-      val (y0, triples) = font.tentRamps(tent)
-      val ramps =
-        VariableTextOutline.TentRamps(
-          0,
-          y0,
-          triples.map { it.first }.toFloatArray(),
-          triples.map { it.second }.toFloatArray(),
-          triples.map { it.third }.toFloatArray(),
-        )
-      for (step in 0..80) {
-        val user = wghtAxis.minValue + (wghtAxis.maxValue - wghtAxis.minValue) * (step / 80f)
-        val norm = font.normalize(wghtIndex, user)
-        assertWithMessage("tent $tent at user=$user (norm=$norm)")
-          .that(ramps.evaluate(user))
-          .isWithin(1e-4f)
-          .of(tent.evaluate(norm))
+      test("from ${tent.start} to ${tent.end}") {
+        val (y0, triples) = font.tentRamps(tent)
+        val ramps =
+          VariableTextOutline.TentRamps(
+            0,
+            y0,
+            triples.map { it.first }.toFloatArray(),
+            triples.map { it.second }.toFloatArray(),
+            triples.map { it.third }.toFloatArray(),
+          )
+        for (step in 0..80) {
+          val user = wghtAxis.minValue + (wghtAxis.maxValue - wghtAxis.minValue) * (step / 80f)
+          val norm = font.normalize(wghtIndex, user)
+          assertWithMessage("tent $tent at user=$user (norm=$norm)")
+            .that(ramps.evaluate(user))
+            .isWithin(1e-4f)
+            .of(tent.evaluate(norm))
+        }
       }
     }
   }
 
-  @Test
-  fun unvariedOutlineUsesKeysWithNoTents() {
+  test("unvaried outline uses keys with no tents") {
     val font = testFonts[1].font
     // A space has no contours or moving coordinates, and empty animated axes produce 0 tents.
     val outline = font.outline("Hamburg", emptyList())
@@ -118,8 +118,7 @@ class VariableTextOutlineTest {
       .isEqualTo(coordinates(font.layout("Hamburg", emptyMap(), emptyMap())).toList())
   }
 
-  @Test
-  fun glyphOutlinesMatchWholeLineOutlineAtUniformValues() {
+  test("glyph outlines match whole line outline at uniform values") {
     val font = testFonts[1].font
     val axes = listOf("wght", "wdth", "slnt")
     val glyphs = font.glyphOutlines("AV Flex!", axes)
@@ -141,38 +140,37 @@ class VariableTextOutlineTest {
     val maxDiff = assembled.indices.maxOf { abs(assembled[it] - wholeCoords[it]) }
     assertThat(maxDiff).isLessThan(0.05f)
   }
-
-  private fun coordinates(outline: TextOutline): FloatArray {
-    val out = mutableListOf<Float>()
-    outline.emit(
-      object : PathSink<Float> {
-        override fun moveTo(x: Float, y: Float) {
-          out += listOf(x, y)
-        }
-
-        override fun lineTo(x: Float, y: Float) {
-          out += listOf(x, y)
-        }
-
-        override fun quadTo(x1: Float, y1: Float, x2: Float, y2: Float) {
-          out += listOf(x1, y1, x2, y2)
-        }
-
-        override fun close() {}
-      },
-    )
-    return out.toFloatArray()
-  }
-
-  private companion object {
-    const val TEXT = "Hamburgefonstiv 0123"
-    val cases =
-      listOf(
-        testFonts[1] to listOf("wght"),
-        testFonts[1] to listOf("wght", "slnt"),
-        googleSansFlex to listOf("wght", "ROND"),
-        testFonts[3] to listOf("SOFT"),
-        testFonts[5] to listOf("wght", "opsz"),
-      )
-  }
 }
+
+private fun coordinates(outline: TextOutline): FloatArray {
+  val out = mutableListOf<Float>()
+  outline.emit(
+    object : PathSink<Float> {
+      override fun moveTo(x: Float, y: Float) {
+        out += listOf(x, y)
+      }
+
+      override fun lineTo(x: Float, y: Float) {
+        out += listOf(x, y)
+      }
+
+      override fun quadTo(x1: Float, y1: Float, x2: Float, y2: Float) {
+        out += listOf(x1, y1, x2, y2)
+      }
+
+      override fun close() {}
+    },
+  )
+  return out.toFloatArray()
+}
+
+private const val TEXT = "Hamburgefonstiv 0123"
+
+private val cases =
+  listOf(
+    testFonts[1] to listOf("wght"),
+    testFonts[1] to listOf("wght", "slnt"),
+    googleSansFlex to listOf("wght", "ROND"),
+    testFonts[3] to listOf("SOFT"),
+    testFonts[5] to listOf("wght", "opsz"),
+  )

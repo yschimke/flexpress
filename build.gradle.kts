@@ -9,6 +9,7 @@ plugins {
   alias(libs.plugins.metalava) apply false
   alias(libs.plugins.maven.publish) apply false
   alias(libs.plugins.compose.preview) apply false
+  alias(libs.plugins.testballoon) apply false
 }
 
 /**
@@ -44,8 +45,7 @@ subprojects {
     )
   }
 
-  // Unit tests run on JUnit 6. The JUnit 4 ones run on its vintage engine; without that engine the
-  // platform leaves them out and still reports success. Not compose-preview's own render tasks
+  // Unit tests are TestBalloon suites, run on JUnit 6. Not compose-preview's own render tasks
   // (`composePreviewRender`, ...), which are JUnit 4.
   tasks.withType<Test>().configureEach {
     if (!name.startsWith("composePreview")) useJUnitPlatform()
@@ -55,9 +55,16 @@ subprojects {
     .configureEach {
       val dependencies = project.dependencies
       dependencies.add(name, dependencies.platform(junitBom))
-      dependencies.add(name, junitVintageEngine)
       dependencies.add(name, junitPlatformLauncher)
     }
+  // On Android TestBalloon runs through JUnit 4, so its suites need the vintage engine: without it
+  // they are left out and the task still reports success.
+  pluginManager.withPlugin("com.android.library") {
+    dependencies.add("testRuntimeOnly", junitVintageEngine)
+    tasks.withType<Test>().configureEach {
+      systemProperty("robolectric.graphicsMode", "NATIVE")
+    }
+  }
 
   tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {

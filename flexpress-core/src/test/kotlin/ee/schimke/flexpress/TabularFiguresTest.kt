@@ -17,21 +17,17 @@
 package ee.schimke.flexpress
 
 import com.google.common.truth.Truth.assertThat
-import org.junit.Test
+import de.infix.testBalloon.framework.core.testSuite
 
-class TabularFiguresTest {
-  private val digits = "0123456789"
-
-  @Test
-  fun hasFeatureReadsTheGsubFeatureList() {
+val TabularFiguresTest by testSuite {
+  test("has feature reads the gsub feature list") {
     assertThat(interTnum.font.hasFeature("tnum")).isTrue()
     assertThat(interTnum.font.hasFeature("smcp")).isFalse()
     assertThat(googleSansFlex.font.hasFeature("tnum")).isFalse()
     assertThat(googleSansFlex.font.hasFeature("calt")).isTrue()
   }
 
-  @Test
-  fun tnumSubstitutesTabularDigitsAtEveryWeight() {
+  test("tnum substitutes tabular digits at every weight") {
     val font = interTnum.font
     val proportional = font.glyphOutlines(digits, listOf("wght"))
     val tabular =
@@ -54,8 +50,7 @@ class TabularFiguresTest {
     }
   }
 
-  @Test
-  fun featuresAreCachedApart() {
+  test("features are cached apart") {
     val font = interTnum.font
     val plain = font.cachedGlyphOutlines("1", listOf("wght"))
     val tnum =
@@ -71,11 +66,13 @@ class TabularFiguresTest {
       )
     assertThat(tnum.single().glyphId).isNotEqualTo(plain.single().glyphId)
   }
+}
 
-  private fun advance(glyph: VariableGlyphOutline, weight: Float): Float {
-    val evaluator = VariableTextOutlineEvaluator(glyph.advance)
-    val out = FloatArray(evaluator.coordinateCount)
-    evaluator.evaluate(floatArrayOf(weight), out)
-    return out[0]
-  }
+private val digits = "0123456789"
+
+private fun advance(glyph: VariableGlyphOutline, weight: Float): Float {
+  val evaluator = VariableTextOutlineEvaluator(glyph.advance)
+  val out = FloatArray(evaluator.coordinateCount)
+  evaluator.evaluate(floatArrayOf(weight), out)
+  return out[0]
 }

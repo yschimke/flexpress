@@ -20,6 +20,8 @@ ktfmt = "0.29.0"
 mavenPublish = "0.37.0"
 metalava = "0.5.1"
 robolectric = "4.18.1"
+# 1.2.2 is the first with a Robolectric integration for both 4.18 and 4.19.
+testballoon = "1.2.2-Beta1"
 truth = "1.4.5"
 # Debug previews only: compares VariableFontCurvedText with Wear's TimeText (curvedText).
 wearCompose = "1.7.2"
@@ -56,6 +58,8 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 junit-vintage-engine = { module = "org.junit.vintage:junit-vintage-engine" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+testballoon-framework-core = { module = "de.infix.testBalloon:testBalloon-framework-core", version.ref = "testballoon" }
+testballoon-robolectric = { module = "de.infix.testBalloon:testBalloon-integration-robolectric", version.ref = "testballoon" }
 truth = { module = "com.google.truth:truth", version.ref = "truth" }
 
 [plugins]
@@ -66,3 +70,4 @@ ktfmt = { id = "com.ncorti.ktfmt.gradle", version.ref = "ktfmt" }
 metalava = { id = "me.tylerbwong.gradle.metalava", version.ref = "metalava" }
 maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }
 compose-preview = { id = "ee.schimke.composeai.preview", version.ref = "composeAiTools" }
+testballoon = { id = "de.infix.testBalloon", version.ref = "testballoon" }
