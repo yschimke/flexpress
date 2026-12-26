@@ -72,6 +72,7 @@ jobs:
       SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
       MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
       MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      COO_MAVEN_TOKEN: ${{ secrets.COO_MAVEN_TOKEN }}
 
   # The PR half, after a successful release (or on an ordinary push), so its baseline includes the
   # tag just published.
