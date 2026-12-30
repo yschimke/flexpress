@@ -1,0 +1,30 @@
+[package]
+name = "flexpress"
+version = "0.4.0" # x-release-please-version
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+description = "Animate variable-font axes without re-instancing a font, for no_std."
+repository = "https://github.com/yschimke/flexpress"
+readme = "README.md"
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
+flate2 = "1"
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+unreachable_pub = "warn"
+
+[lints.clippy]
+arithmetic_side_effects = "deny" # The tests allow it for themselves.
+expect_used = "deny"
+indexing_slicing = "deny"
+panic = "deny"
+unwrap_used = "deny"
+
+[workspace]

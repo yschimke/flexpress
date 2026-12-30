@@ -13,6 +13,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flexpress-rust
+    env:
+      RUSTFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Format
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --all-targets
+      - name: Test
+        run: cargo test
+      - name: Build without an operating system
+        run: |
+          rustup target add riscv32imc-unknown-none-elf
+          cargo build --lib --target riscv32imc-unknown-none-elf
+      - name: Build with the oldest supported Rust
+        run: |
+          rustup toolchain install 1.85 --profile minimal
+          cargo +1.85 build --lib
+
   build:
     runs-on: ubuntu-latest
     steps:
