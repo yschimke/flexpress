@@ -8,6 +8,8 @@ re-instancing a font: the font's own variation model, evaluated as the text is d
 - `flexpress-compose`: Jetpack Compose UI (`VariableFontText`).
 - `flexpress-codegen`: work an outline out at build time so the app needs no font
   ([recipe](flexpress-codegen/README.md)).
+- [`flexpress-rust`](flexpress-rust/README.md): the reader and outlines for `no_std` Rust, such as on
+  an ESP32.
 
 ```kotlin
 // Remote Compose: the axes are RemoteFloats, evaluated by the player.

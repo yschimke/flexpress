@@ -14,6 +14,7 @@ own variation model and evaluates it as the text is drawn.
 | `flexpress-remote` | Remote Compose: `RemoteVariableFontText` |
 | `flexpress-compose` | Compose UI: `VariableFontText` |
 | `flexpress-codegen` | JVM: generates an outline as Kotlin source at build time |
+| `flexpress-rust` | Rust, `no_std`: the reader and outlines again, and a filler for small panels |
 | `fonts/` | The OFL test fonts shared by every module's previews and tests |
 
 Declarations shared between modules but not meant for apps are public behind
@@ -40,6 +41,10 @@ Declarations shared between modules but not meant for apps are public behind
   modules). CI runs `metalavaCheckCompatibility`.
 - **Regenerate the generated previews** after changing the outline encoding or the code generator:
   `CODEGEN_WRITE=1 ./gradlew :flexpress-remote:testDebugUnitTest --tests '*VariableFontCodegenTest*'`.
+- **The Rust crate follows the Kotlin.** `flexpress-rust` is built by `cargo`, not Gradle. After
+  changing the encoding or an outline, write its fixtures again:
+  `RUST_FIXTURES_WRITE=1 ./gradlew :flexpress-core:test --tests '*RustFixturesTest*'`, then run
+  `cargo test` there.
 - **A change to what is drawn carries before/after renders** embedded in the PR from a GitHub-hosted
   origin (a committed PNG at a commit-pinned `raw.githubusercontent.com` URL).
 - **Releases are cut by release-please.** Merging its `chore(main): release X.Y.Z` PR tags a draft
