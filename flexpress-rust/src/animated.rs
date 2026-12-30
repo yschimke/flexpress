@@ -1,9 +1,9 @@
 //! A font whose axes are moving.
 
 use crate::font::VariableFont;
-use crate::model::{Model, Outline, Place, Tent, Varied};
+use crate::model::{Layer, Model, Outline, Place, Tent, TextModel, Varied};
 use crate::{FontError, PathSink, Tag};
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -194,6 +194,81 @@ impl<'a> AnimatedFont<'a> {
             previous = Some(glyph);
         }
         Ok(x + pen * scale)
+    }
+
+    /// `text` as numbers, laid out as [`draw`](Self::draw) does.
+    pub fn model(&mut self, text: &str) -> Result<TextModel, FontError> {
+        let width = self.max_advance(text, f32::from(self.font.units_per_em()))?;
+        let mut verbs = Vec::new();
+        let mut base: Vec<f32> = Vec::new();
+        let mut layers: Vec<Layer> = Vec::new();
+        let mut pen = Varied::default();
+        let mut previous = None;
+        for c in text.chars() {
+            let glyph = self.glyph(c);
+            pen.base += self.kerning(previous, glyph);
+            previous = Some(glyph);
+            let Some(outline) = self.glyphs.get(&glyph) else {
+                continue;
+            };
+            let from = base.len();
+            let to = from.saturating_add(outline.base.len());
+            verbs.extend(&outline.verbs);
+            // x and y take turns, and the pen only moves along x.
+            let along = |dx: f32| [dx, 0.0].into_iter().cycle();
+            base.extend(outline.base.iter().zip(along(pen.base)).map(|(v, d)| v + d));
+            let moves = outline
+                .layers
+                .iter()
+                .map(|layer| layer.region)
+                .chain(pen.terms.iter().map(|&(region, _)| region));
+            let regions: BTreeSet<usize> = moves.collect();
+            for region in regions {
+                let at = layers.iter().position(|layer| layer.region == region);
+                let at = at.unwrap_or_else(|| {
+                    layers.push(Layer {
+                        region,
+                        deltas: Vec::new(),
+                    });
+                    layers.len().saturating_sub(1)
+                });
+                let Some(layer) = layers.get_mut(at) else {
+                    continue;
+                };
+                layer.deltas.resize(from, 0.0);
+                let term = pen.terms.iter().find(|&&(r, _)| r == region);
+                let dx = term.map_or(0.0, |&(_, delta)| delta);
+                match outline.layers.iter().find(|l| l.region == region) {
+                    Some(own) => {
+                        let deltas = own.deltas.iter().zip(along(dx)).map(|(v, d)| v + d);
+                        layer.deltas.extend(deltas);
+                    }
+                    None => layer.deltas.extend(along(dx).take(outline.base.len())),
+                }
+                layer.deltas.resize(to, 0.0);
+            }
+            pen.base += outline.advance.base;
+            for &(region, delta) in &outline.advance.terms {
+                pen.add(region, delta);
+            }
+        }
+        for layer in &mut layers {
+            layer.deltas.resize(base.len(), 0.0);
+        }
+        layers.retain(|layer| layer.deltas.iter().any(|&delta| delta != 0.0));
+        Ok(TextModel {
+            units_per_em: f32::from(self.font.units_per_em()),
+            ascender: f32::from(self.font.ascender()),
+            descender: f32::from(self.font.descender()),
+            width,
+            axes: self.tags.clone(),
+            curves: self.model.curves.clone(),
+            regions: self.model.regions.clone(),
+            verbs,
+            base,
+            layers,
+        }
+        .without_unused())
     }
 
     fn scale(&self, size: f32) -> f32 {
