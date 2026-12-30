@@ -37,6 +37,10 @@ filler.fill(0..480, |y, xs| fill_pixels(y, xs));
 | Shaping | a glyph per character, left to right, with pair kerning | the Kotlin library's: ligatures, joined scripts, marks and right-to-left text too |
 | Made by | this crate | `font.outline("Hamburg", axes = listOf("wght")).encode()` in `flexpress-core` |
 
+To draw text with neither the font nor this crate on the device, `model` gives either kind as plain
+numbers: a path, and how far each of its coordinates moves with the axes. An editor can write those
+into a Remote Compose document as paths and expressions.
+
 `max_advance` gives the widest that a text gets wherever its axes go, so a layout needn't move.
 
 Both draw into a `PathSink`, which any path renderer can implement. `Filler` is one for panels that

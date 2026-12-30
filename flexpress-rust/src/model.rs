@@ -46,17 +46,20 @@ impl Tent {
     }
 }
 
-/// A [`Tent`] as a function of the axis' own value, such as a weight of 400: straight lines between
-/// points in order of value.
-#[derive(Clone, Debug)]
-pub(crate) struct Curve {
-    /// Which of the animated axes it follows.
-    pub(crate) axis: usize,
-    pub(crate) points: Vec<(f32, f32)>,
+/// How much of a movement counts, by an axis' own value, such as a weight of 400: straight lines
+/// between points.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Curve {
+    /// Which of the animated axes it follows, as a place in their list.
+    pub axis: usize,
+    /// The axis' value and how much counts there, from the lowest value up. Beyond the first and
+    /// the last it stays as it is at them.
+    pub points: Vec<(f32, f32)>,
 }
 
 impl Curve {
-    pub(crate) fn at(&self, value: f32) -> f32 {
+    /// How much counts at `value`.
+    pub fn at(&self, value: f32) -> f32 {
         let mut before: Option<(f32, f32)> = None;
         for &(x, y) in &self.points {
             if value <= x {
@@ -151,19 +154,84 @@ impl Varied {
     }
 }
 
+/// A command of a path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Verb {
+pub enum Verb {
+    /// Starts a contour at a point.
     Move,
+    /// A straight line to a point.
     Line,
+    /// A quadratic curve, with a control point and an end.
     Quad,
+    /// Ends the contour, back where it started.
     Close,
 }
 
 /// How far every coordinate of an outline moves in one region.
-#[derive(Clone, Debug)]
-pub(crate) struct Layer {
-    pub(crate) region: usize,
-    pub(crate) deltas: Vec<f32>,
+#[derive(Clone, Debug, PartialEq)]
+pub struct Layer {
+    /// The region, as a place in the list of them.
+    pub region: usize,
+    /// How far each coordinate moves when the region counts in full.
+    pub deltas: Vec<f32>,
+}
+
+/// A line of text as numbers, to write into something that can work it out for itself, such as a
+/// document of paths and expressions. Nothing that plays it needs the font, or this crate.
+///
+/// Each coordinate is `base`, plus each layer's delta times how much the layer's region counts,
+/// which is the product of the region's curves. All are in font units, with y going up from the
+/// baseline.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct TextModel {
+    /// How many font units make the font size.
+    pub units_per_em: f32,
+    /// How far the font reaches above the baseline.
+    pub ascender: f32,
+    /// How far the font reaches below the baseline: negative when it does.
+    pub descender: f32,
+    /// The most that the text can be wide, wherever the axes move.
+    pub width: f32,
+    /// The tags of the axes that move.
+    pub axes: Vec<crate::Tag>,
+    /// How much counts at each axis' values.
+    pub curves: Vec<Curve>,
+    /// Each region's curves, as places in the list of them.
+    pub regions: Vec<Vec<usize>>,
+    /// The path's commands. Fill it by the non-zero rule.
+    pub verbs: Vec<Verb>,
+    /// x then y of each of the commands' points.
+    pub base: Vec<f32>,
+    /// What moves the coordinates.
+    pub layers: Vec<Layer>,
+}
+
+impl TextModel {
+    /// Leaves out the regions and curves that no layer uses, such as those of other texts.
+    pub(crate) fn without_unused(mut self) -> Self {
+        let mut regions: Vec<Vec<usize>> = Vec::new();
+        let mut curves: Vec<Curve> = Vec::new();
+        let mut kept: Vec<usize> = Vec::new();
+        for layer in &mut self.layers {
+            let used = self.regions.get(layer.region).into_iter().flatten();
+            let region = used
+                .filter_map(|&curve| {
+                    let at = kept.iter().position(|&k| k == curve);
+                    at.or_else(|| {
+                        curves.push(self.curves.get(curve)?.clone());
+                        kept.push(curve);
+                        curves.len().checked_sub(1)
+                    })
+                })
+                .collect();
+            layer.region = regions.len();
+            regions.push(region);
+        }
+        self.regions = regions;
+        self.curves = curves;
+        self
+    }
 }
 
 /// A path whose coordinates move with the axes.

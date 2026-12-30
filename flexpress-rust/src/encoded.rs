@@ -1,6 +1,6 @@
 //! Text that was worked out ahead of time, by `VariableTextOutline.encode` in `flexpress-core`.
 
-use crate::model::{Curve, Layer, Model, Outline, Place, Varied, Verb};
+use crate::model::{Curve, Layer, Model, Outline, Place, TextModel, Varied, Verb};
 use crate::{PathSink, Tag};
 use alloc::vec;
 use alloc::vec::Vec;
@@ -113,6 +113,23 @@ impl TextOutline {
     /// The most that the text can be wide, wherever the axes move, at a font size of `size`.
     pub fn max_advance(&self, size: f32) -> f32 {
         self.width * size / self.units_per_em
+    }
+
+    /// The text as numbers.
+    pub fn model(&self) -> TextModel {
+        TextModel {
+            units_per_em: self.units_per_em,
+            ascender: self.ascender,
+            descender: self.descender,
+            width: self.width,
+            axes: self.axes.clone(),
+            curves: self.model.curves.clone(),
+            regions: self.model.regions.clone(),
+            verbs: self.outline.verbs.clone(),
+            base: self.outline.base.clone(),
+            layers: self.outline.layers.clone(),
+        }
+        .without_unused()
     }
 
     /// How far the font reaches above the baseline, at a font size of `size`.

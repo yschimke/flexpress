@@ -19,6 +19,7 @@ pub use animated::AnimatedFont;
 pub use encoded::TextOutline;
 pub use fill::Filler;
 pub use font::{Axis, VariableFont};
+pub use model::{Curve, Layer, TextModel, Verb};
 
 /// The four letters that name an axis or a table, such as `*b"wght"`.
 pub type Tag = [u8; 4];

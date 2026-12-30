@@ -4,7 +4,7 @@
 mod common;
 
 use common::{Coordinates, font};
-use flexpress::{AnimatedFont, Tag, TextOutline, VariableFont};
+use flexpress::{AnimatedFont, Tag, TextModel, TextOutline, VariableFont, Verb};
 use serde_json::Value;
 
 /// In font units.
@@ -41,6 +41,40 @@ fn assert_same(drawn: &Coordinates, frame: &Value) {
     }
 }
 
+/// Works the coordinates out from the numbers alone, as a document would.
+fn assert_model(model: &TextModel, frame: &Value) {
+    let values = axes(&frame["axes"]);
+    let mut coordinates = model.base.clone();
+    for layer in &model.layers {
+        let curves = model.regions[layer.region]
+            .iter()
+            .map(|&c| &model.curves[c]);
+        let weight: f32 = curves
+            .map(|curve| {
+                let tag = model.axes[curve.axis];
+                curve.at(values.iter().find(|(t, _)| *t == tag).unwrap().1)
+            })
+            .product();
+        assert_eq!(layer.deltas.len(), coordinates.len());
+        for (coordinate, delta) in coordinates.iter_mut().zip(&layer.deltas) {
+            *coordinate += weight * delta;
+        }
+    }
+    let points: usize = model
+        .verbs
+        .iter()
+        .map(|verb| match verb {
+            Verb::Move | Verb::Line => 1,
+            Verb::Quad => 2,
+            Verb::Close => 0,
+        })
+        .sum();
+    assert_eq!(coordinates.len(), points * 2);
+    let points = coordinates.chunks(2).map(|p| (p[0], -p[1])).collect();
+    let verbs = String::new();
+    assert_same(&Coordinates { verbs, points }, frame);
+}
+
 /// The encoded text draws what it does in Kotlin.
 fn check_encoded(name: &str) {
     let fixture = fixture(name);
@@ -57,6 +91,7 @@ fn check_encoded(name: &str) {
         let mut drawn = Coordinates::default();
         text.draw(units, 0.0, 0.0, &mut drawn);
         assert_same(&drawn, frame);
+        assert_model(&text.model(), frame);
     }
 }
 
@@ -72,7 +107,12 @@ fn check_font(name: &str) {
     let mut font = AnimatedFont::new(font, &animated, &axes(&fixture["location"])).unwrap();
     let width = fixture["width"].as_f64().unwrap() as f32;
     assert!((font.max_advance(text, units).unwrap() - width).abs() < TOLERANCE);
+    // Another text first, whose regions the model has to leave out.
+    font.prepare("Q%&@").unwrap();
+    let model = font.model(text).unwrap();
+    assert!((model.width - width).abs() < TOLERANCE);
     for frame in frames {
+        assert_model(&model, frame);
         for (tag, value) in axes(&frame["axes"]) {
             font.set(tag, value).unwrap();
         }
