@@ -1,6 +1,6 @@
 {
     "formatVersion": "compose-preview-history/v1",
-    "generatedFrom": "46a5641da679029127b4923527e9b7c48a320648",
+    "generatedFrom": "27eb735b863527762560f5d087de36e4929f2b7b",
     "previews": {
         "flexpress-compose/ee.schimke.flexpress.compose.GeneratedTextPreviewsKt.GeneratedTextWeightAnimatedPreview": {
             "path": "renders/flexpress-compose/GeneratedTextWeightAnimatedPreview-b63c5ec1.gif",
@@ -1049,6 +1049,171 @@
                 }
             ],
             "observations": 3,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_arabic.png",
+            "versions": [
+                {
+                    "blob": "3c63a373f9813119e02a3c13d35d693656df7e95",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#1": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_axes.png",
+            "versions": [
+                {
+                    "blob": "c7236b2dbe5c796dbdb380e8c61233a5dd3cf19b",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#10": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_typed.png",
+            "versions": [
+                {
+                    "blob": "7e83f341e88e16369e0489aec73b941c072e3a31",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#2": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_badges.png",
+            "versions": [
+                {
+                    "blob": "869e5f4efc300dfd288ca947beb6384ea331e2da",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#3": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_casual.png",
+            "versions": [
+                {
+                    "blob": "5e6d5530b211d5565839ab858e81b2b877ab7266",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#4": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_clock.png",
+            "versions": [
+                {
+                    "blob": "c5c08c40cbb4cbf997d6cbf9882f5f1793a9b5a1",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#5": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_hero.png",
+            "versions": [
+                {
+                    "blob": "bd67847de9ae7f7b919a0a6de286c6b84789916d",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#6": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_levels.png",
+            "versions": [
+                {
+                    "blob": "a43e235cfa304367b35f2fa696aa9e9bd73ee076",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#7": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_roundness.png",
+            "versions": [
+                {
+                    "blob": "ec51b9a26223fdec59b3f138e8e7ab2d785d5a63",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#8": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_stepper.png",
+            "versions": [
+                {
+                    "blob": "e63e7c55a80fc719af9f95bfbe49854d64514c61",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#9": {
+            "path": "renders/flexpress-remote/SiteDemoPreview-2f88a232_toggles.png",
+            "versions": [
+                {
+                    "blob": "18db32b3d25fa6810277cee740aa98323fe73ce6",
+                    "commit": "27eb735b863527762560f5d087de36e4929f2b7b",
+                    "date": "2026-12-31T15:33:11Z",
+                    "sourceSha": "86bcd767",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
             "unstable": false,
             "flapCount": 0
         },
