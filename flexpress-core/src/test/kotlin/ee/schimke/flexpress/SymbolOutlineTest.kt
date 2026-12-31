@@ -20,6 +20,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import de.infix.testBalloon.framework.core.testSuite
 import java.awt.BasicStroke
+import java.awt.geom.AffineTransform
 import java.awt.geom.Area
 import java.awt.geom.Ellipse2D
 
@@ -31,9 +32,9 @@ private val icons =
 
 private val places =
   listOf(
-    mapOf("FILL" to 0f, "wght" to 400f),
-    mapOf("FILL" to 1f, "wght" to 700f),
-    mapOf("FILL" to 0.5f, "wght" to 150f),
+    mapOf(SymbolAxis.Fill to 0f, SymbolAxis.Weight to 400f),
+    mapOf(SymbolAxis.Fill to 1f, SymbolAxis.Weight to 700f),
+    mapOf(SymbolAxis.Fill to 0.5f, SymbolAxis.Weight to 150f),
   )
 
 val SymbolOutlineTest by testSuite {
@@ -42,12 +43,13 @@ val SymbolOutlineTest by testSuite {
       for ((roundness, style) in
         listOf(0f to materialSymbols.font, 100f to materialSymbols.rounded!!)) {
         test("$icon at $roundness") {
-          val axes = listOf("FILL", "wght", ROUNDNESS_AXIS)
+          val axes = listOf(SymbolAxis.Fill, SymbolAxis.Weight, SymbolAxis.Roundness)
           val blended = materialSymbols.outline(Symbol(icon), axes)
-          val own = SymbolFont(style).outline(Symbol(icon), axes - ROUNDNESS_AXIS)
+          val own = SymbolFont(style).outline(Symbol(icon), axes - SymbolAxis.Roundness)
           for (place in places) {
             val expected = own.area(place)
-            val off = blended.area(place + (ROUNDNESS_AXIS to roundness)).differenceFrom(expected)
+            val off =
+              blended.area(place + (SymbolAxis.Roundness to roundness)).differenceFrom(expected)
             assertWithMessage("$place").that(off / expected.size).isLessThan(1e-3)
           }
         }
@@ -58,9 +60,10 @@ val SymbolOutlineTest by testSuite {
   testSuite("half round is between the two") {
     for (icon in icons) {
       test(icon) {
-        val outline = materialSymbols.outline(Symbol(icon), listOf("FILL", ROUNDNESS_AXIS))
+        val outline =
+          materialSymbols.outline(Symbol(icon), listOf(SymbolAxis.Fill, SymbolAxis.Roundness))
         for (fill in listOf(0f, 1f)) {
-          fun at(r: Float) = outline.area(mapOf("FILL" to fill, ROUNDNESS_AXIS to r))
+          fun at(r: Float) = outline.area(mapOf(SymbolAxis.Fill to fill, SymbolAxis.Roundness to r))
           val apart = at(0f).differenceFrom(at(100f))
           val half = at(50f)
           assertThat(half.differenceFrom(at(0f))).isAtMost(apart * 1.05)
@@ -72,9 +75,18 @@ val SymbolOutlineTest by testSuite {
 
   // Whether an attribute moves or is fixed must not change what is drawn.
   testSuite("fixing an attribute draws what moving it does") {
-    val values = mapOf("FILL" to 0.3f, "wght" to 550f, ROUNDNESS_AXIS to 70f, "swing" to 25f)
+    val values =
+      mapOf(
+        SymbolAxis.Fill to 0.3f,
+        SymbolAxis.Weight to 550f,
+        SymbolAxis.Roundness to 70f,
+        SymbolAngle("swing") to 25f,
+      )
     val symbol =
-      Symbol("notifications").turning("swing").badge("add_circle", BadgeCorner.TopEnd).slash()
+      Symbol("notifications")
+        .turning(SymbolAngle("swing"))
+        .badge("add_circle", BadgeCorner.TopEnd)
+        .slash()
     val moving = materialSymbols.outline(symbol, values.keys.toList())
     for (mask in 0 until (1 shl values.size)) {
       val axes = values.keys.filterIndexed { i, _ -> mask and (1 shl i) != 0 }
@@ -99,7 +111,7 @@ val SymbolOutlineTest by testSuite {
               materialSymbols.outline(
                 Symbol("photo_camera").badge("add_circle", corner, size),
                 emptyList(),
-                mapOf("FILL" to 1f),
+                mapOf(SymbolAxis.Fill to 1f),
                 rightToLeft = rightToLeft,
               )
             val (base, badge) = outline.layers
@@ -128,9 +140,10 @@ val SymbolOutlineTest by testSuite {
   testSuite("the gap follows a badge's own shape") {
     for (badge in listOf("add", "star", "bolt", "check")) {
       test(badge) {
-        val outline = materialSymbols.outline(Symbol("photo_camera").badge(badge), listOf("wght"))
+        val outline =
+          materialSymbols.outline(Symbol("photo_camera").badge(badge), listOf(SymbolAxis.Weight))
         for (weight in listOf(100f, 400f, 700f)) {
-          val at = mapOf("wght" to weight)
+          val at = mapOf(SymbolAxis.Weight to weight)
           val (base, top) = outline.layers
           val badgeArea = top.area(at)
           val near = Area(BasicStroke(2 * 25f).createStrokedShape(badgeArea))
@@ -143,20 +156,20 @@ val SymbolOutlineTest by testSuite {
 
   test("content fits its container and is cut out of it when filled") {
     val symbol = Symbol("shield").containing("star")
-    val outline = materialSymbols.outline(symbol, listOf("FILL"))
+    val outline = materialSymbols.outline(symbol, listOf(SymbolAxis.Fill))
     val (container, star) = outline.layers
-    val open = mapOf("FILL" to 0f)
-    val filled = mapOf("FILL" to 1f)
+    val open = mapOf(SymbolAxis.Fill to 0f)
+    val filled = mapOf(SymbolAxis.Fill to 1f)
     assertThat(Area(star.area(open)).apply { intersect(container.area(open)) }.size).isLessThan(1.0)
     assertThat(star.area(open).size).isGreaterThan(1000.0)
     assertThat(star.area(filled).size).isLessThan(1.0)
-    val whole = materialSymbols.outline(Symbol("shield"), listOf("FILL")).area(filled)
+    val whole = materialSymbols.outline(Symbol("shield"), listOf(SymbolAxis.Fill)).area(filled)
     assertThat(container.area(filled).size).isLessThan(whole.size * 0.97)
   }
 
   test("a slash leaves a gap on one side") {
     val outline =
-      materialSymbols.outline(Symbol("folder").slash(), emptyList(), mapOf("FILL" to 1f))
+      materialSymbols.outline(Symbol("folder").slash(), emptyList(), mapOf(SymbolAxis.Fill to 1f))
     val (folder, slash) = outline.layers
     val area = folder.area(emptyMap())
     assertThat(slash.role).isEqualTo(SymbolRole.Slash)
@@ -165,35 +178,106 @@ val SymbolOutlineTest by testSuite {
     assertThat(area.contains(EM / 2 - 60.0, EM / 2 + 60.0)).isTrue()
   }
 
+  // The font draws both hands as one bent stroke.
   test("parts of a clock") {
-    val (face, hands) = materialSymbols.parts("schedule")
+    val (face, hour, minute) = materialSymbols.parts("schedule")
     assertThat(face.symmetry).isEqualTo(SymbolPart.ROUND)
     assertThat(face.inside).isNull()
-    assertThat(hands.inside).isEqualTo(0)
-    assertThat(hands.symmetry).isEqualTo(1)
-    // The hands turn about the middle of the face, not their own.
-    assertThat(hands.pivotX).isWithin(0.01f).of(0.5f)
-    assertThat(hands.pivotY).isWithin(0.01f).of(0.5f)
+    assertThat(face.hand).isNull()
+    assertThat(listOf(hour.hand, minute.hand))
+      .containsExactly(ClockHand.Hour, ClockHand.Minute)
+      .inOrder()
+    for (hand in listOf(hour, minute)) {
+      assertThat(hand.inside).isEqualTo(0)
+      assertThat(hand.pivotX).isWithin(0.01f).of(0.5f)
+      assertThat(hand.pivotY).isWithin(0.01f).of(0.5f)
+    }
+  }
+
+  testSuite("only a clock has hands") {
+    for (icon in listOf("check_circle", "add_circle", "cancel", "check", "settings", "wifi")) {
+      test(icon) { assertThat(materialSymbols.parts(icon).mapNotNull { it.hand }).isEmpty() }
+    }
+  }
+
+  testSuite("a clock's hands point at the time") {
+    for (roundness in listOf(0f, 50f, 100f)) {
+      for (weight in listOf(100f, 400f, 700f)) {
+        for ((time, hourAt, minuteAt) in
+          listOf(
+            Triple(0.25f, 7.5, 90.0),
+            Triple(3.5f, 105.0, 180.0),
+            Triple(21.75f, 292.5, 270.0),
+          )) {
+          test("$time at roundness $roundness and weight $weight") {
+            val outline =
+              materialSymbols.outline(
+                Symbol("schedule").inParts().showingTime(),
+                listOf(SymbolTime()),
+                mapOf(SymbolAxis.Roundness to roundness, SymbolAxis.Weight to weight),
+              )
+            val (_, hour, minute) = outline.layers.map { it.area(mapOf(SymbolTime() to time)) }
+            // Turned back by what it should show, each is upright: above the middle and even.
+            for ((hand, at) in listOf(hour to hourAt, minute to minuteAt)) {
+              val upright =
+                hand
+                  .createTransformedArea(
+                    AffineTransform.getRotateInstance(-Math.toRadians(at), EM / 2.0, EM / 2.0),
+                  )
+                  .bounds2D
+              assertThat(upright.centerX).isWithin(4.0).of(EM / 2.0)
+              assertThat(EM / 2 - upright.minY).isGreaterThan(2 * (upright.maxY - EM / 2))
+            }
+          }
+        }
+      }
+    }
+  }
+
+  test("the hour hand is shorter") {
+    val at = mapOf(SymbolTime() to 0f)
+    val (_, hour, minute) =
+      materialSymbols
+        .outline(Symbol("schedule").inParts().showingTime(), listOf(SymbolTime()))
+        .layers
+        .map { EM / 2 - it.area(at).bounds2D.minY }
+    assertThat(hour / minute).isWithin(0.02).of(0.65)
+  }
+
+  test("an icon without hands does not tell the time") {
+    val error = runCatching {
+      materialSymbols.outline(Symbol("home").showingTime(), listOf(SymbolTime()))
+    }
+    assertThat(error.exceptionOrNull()).hasMessageThat().contains("no clock hands")
   }
 
   test("a gear looks the same every sixth of a turn") {
     assertThat(materialSymbols.parts("settings").first().symmetry).isEqualTo(6)
-    val outline = materialSymbols.outline(Symbol("settings").turning("a"), listOf("a"))
-    val still = outline.area(mapOf("a" to 0f))
-    assertThat(outline.area(mapOf("a" to 60f)).differenceFrom(still) / still.size).isLessThan(0.03)
-    assertThat(outline.area(mapOf("a" to 30f)).differenceFrom(still) / still.size)
+    val outline =
+      materialSymbols.outline(
+        Symbol("settings").turning(SymbolAngle("a")),
+        listOf(SymbolAngle("a")),
+      )
+    val still = outline.area(mapOf(SymbolAngle("a") to 0f))
+    assertThat(outline.area(mapOf(SymbolAngle("a") to 60f)).differenceFrom(still) / still.size)
+      .isLessThan(0.03)
+    assertThat(outline.area(mapOf(SymbolAngle("a") to 30f)).differenceFrom(still) / still.size)
       .isGreaterThan(0.1)
   }
 
   testSuite("a turning part that has not turned changes nothing") {
     for (fill in listOf(0f, 1f)) {
       test("at fill $fill") {
-        val plain = materialSymbols.outline(Symbol("schedule"), listOf("FILL"))
+        val plain = materialSymbols.outline(Symbol("schedule"), listOf(SymbolAxis.Fill))
         val turning =
-          materialSymbols.outline(Symbol("schedule").turning("a", part = 1), listOf("FILL", "a"))
-        val at = mapOf("FILL" to fill, "a" to 0f)
-        assertThat(turning.area(at).differenceFrom(plain.area(at))).isLessThan(1.0)
-        val turned = turning.area(at + ("a" to 90f))
+          materialSymbols.outline(
+            Symbol("schedule").turning(SymbolAngle("a"), part = 1),
+            listOf(SymbolAxis.Fill, SymbolAngle("a")),
+          )
+        val at = mapOf(SymbolAxis.Fill to fill, SymbolAngle("a") to 0f)
+        // Apart, the hands meet in a round end instead of a corner.
+        assertThat(turning.area(at).differenceFrom(plain.area(at))).isLessThan(600.0)
+        val turned = turning.area(at + (SymbolAngle("a") to 90f))
         assertThat(turned.differenceFrom(plain.area(at))).isGreaterThan(1000.0)
       }
     }
@@ -205,7 +289,11 @@ val SymbolOutlineTest by testSuite {
         test("$icon at $roundness") {
           val layers =
             materialSymbols
-              .outline(Symbol(icon).inParts(), emptyList(), mapOf(ROUNDNESS_AXIS to roundness))
+              .outline(
+                Symbol(icon).inParts(),
+                emptyList(),
+                mapOf(SymbolAxis.Roundness to roundness),
+              )
               .layers
           val parts = materialSymbols.parts(icon)
           assertThat(layers).hasSize(parts.size)
@@ -221,12 +309,19 @@ val SymbolOutlineTest by testSuite {
 
   test("turning a part twice turns the hole it makes twice") {
     val clock = Symbol("schedule")
-    val fill = mapOf("FILL" to 1f)
-    val twice = clock.turning("a", part = 1).turning("b", part = 1)
-    val half = materialSymbols.outline(twice, listOf("a", "b"), fill)
-    val once = materialSymbols.outline(clock.turning("a", part = 1), listOf("a"), fill)
+    val fill = mapOf(SymbolAxis.Fill to 1f)
+    val twice = clock.turning(SymbolAngle("a"), part = 1).turning(SymbolAngle("b"), part = 1)
+    val half = materialSymbols.outline(twice, listOf(SymbolAngle("a"), SymbolAngle("b")), fill)
+    val once =
+      materialSymbols.outline(
+        clock.turning(SymbolAngle("a"), part = 1),
+        listOf(SymbolAngle("a")),
+        fill,
+      )
     assertThat(
-        half.area(mapOf("a" to 90f, "b" to 90f)).differenceFrom(once.area(mapOf("a" to 180f))),
+        half
+          .area(mapOf(SymbolAngle("a") to 90f, SymbolAngle("b") to 90f))
+          .differenceFrom(once.area(mapOf(SymbolAngle("a") to 180f))),
       )
       .isLessThan(1.0)
   }
@@ -235,11 +330,11 @@ val SymbolOutlineTest by testSuite {
     val badged = Symbol("schedule").badge(Symbol("wifi").inParts())
     val outline =
       materialSymbols.outline(
-        badged.turning("a", part = 1),
-        listOf("a"),
-        mapOf("FILL" to 1f),
+        badged.turning(SymbolAngle("a"), part = 1),
+        listOf(SymbolAngle("a")),
+        mapOf(SymbolAxis.Fill to 1f),
       )
-    val (still, turned) = listOf(0f, 90f).map { mapOf("a" to it) }
+    val (still, turned) = listOf(0f, 90f).map { mapOf(SymbolAngle("a") to it) }
     for (layer in outline.layers.filter { it.role == SymbolRole.Badge }) {
       assertThat(layer.area(turned).differenceFrom(layer.area(still))).isLessThan(1.0)
     }
@@ -256,16 +351,16 @@ val SymbolOutlineTest by testSuite {
   }
 
   test("what the font lacks is an error that names it") {
-    fun message(symbol: String, axes: List<String>): String? = runCatching {
+    fun message(symbol: String, axes: List<SymbolAttribute>): String? = runCatching {
       materialSymbols.outline(Symbol(symbol), axes)
     }
       .exceptionOrNull()
       ?.message
     assertThat(message("no_such_icon", emptyList())).contains("no_such_icon")
-    assertThat(message("home", listOf("SLNT"))).contains("SLNT")
+    assertThat(message("home", listOf(SymbolAxis("SLNT")))).contains("SLNT")
   }
 }
 
 /** What this layer fills before anything is cut out of it. */
-private fun SymbolLayer.bare(values: Map<String, Float>): Area =
+private fun SymbolLayer.bare(values: Map<out SymbolAttribute, Float>): Area =
   SymbolLayer(role, icon, part, outline, turns, emptyList()).area(values)

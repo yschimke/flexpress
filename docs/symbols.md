@@ -13,15 +13,20 @@ val alerts = Symbol("notifications").badge("add_circle", BadgeCorner.TopEnd)
 Symbol("notifications").slash()
 Symbol("folder").containing("star")
 Symbol("favorite").on(Symbol("photo_camera"), scale = 0.6f, x = 0.25f, y = 0.25f)
-Symbol("settings").turning("gear").badge("bolt") // the gear turns, the badge stays upright
-Symbol("schedule").inParts().turning("hands", part = 1)
+
+val gear = SymbolAngle("gear")
+Symbol("settings").turning(gear).badge("bolt") // the gear turns, the badge stays upright
+
+val time = SymbolTime()
+Symbol("schedule").showingTime(time)
 
 // Remote Compose: played by the document, from any RemoteFloats.
-RemoteVariableSymbol(alerts, font, mapOf("wght" to weight, "ROND" to roundness), size = 48.rdp)
+RemoteVariableSymbol(
+  alerts, font, mapOf(SymbolAxis.Weight to weight, SymbolAxis.Roundness to roundness), size = 48.rdp)
 
 // Compose UI: read while drawing.
-VariableSymbol(alerts, font, mapOf("FILL" to { fill }), 48.dp, contentDescription = "Add an alert",
-  location = mapOf("wght" to 300f, "ROND" to 100f),
+VariableSymbol(alerts, font, mapOf(SymbolAxis.Fill to { fill }), 48.dp, contentDescription = "Add an alert",
+  location = mapOf(SymbolAxis.Weight to 300f, SymbolAxis.Roundness to 100f),
   colors = { if (it.role == SymbolRole.Badge) Color.Red else Color.Black })
 ```
 
@@ -37,7 +42,7 @@ drawn at a heavier weight so that its strokes keep up with the symbol's.
 
 ## What moves and what is fixed
 
-Every attribute, that is each axis, `ROND` and each angle, is either in `axes` and animated or in
+Every attribute, a `SymbolAxis`, a `SymbolAngle` or a `SymbolTime`, is either in `axes` and animated or in
 `location` and folded into the outline when it is made. Fixed ones cost nothing. One moving axis is
 usually a tween between whole outlines; several together make every coordinate an expression. An
 angle is only a rotation, whatever else moves. Remote Compose document sizes at 48 dp:
@@ -45,13 +50,13 @@ angle is only a rotation, whatever else moves. Remote Compose document sizes at 
 | Symbol | Moving | Bytes |
 | --- | --- | --- |
 | `notifications` with an `add_circle` badge | nothing | 2,516 |
-| | `FILL` | 3,388 |
-| | `ROND` | 4,529 |
-| | `wght` | 10,735 |
-| | `wght` and `ROND` | 14,101 |
-| | `FILL`, `wght` and `ROND` | 15,455 |
-| `mail`, slashed | `FILL`, `wght` and `ROND` | 11,300 |
-| `folder` containing `star` | `FILL`, `wght` and `ROND` | 15,700 |
+| | `Fill` | 3,388 |
+| | `Roundness` | 4,529 |
+| | `Weight` | 10,735 |
+| | `Weight` and `Roundness` | 14,101 |
+| | `Fill`, `Weight` and `Roundness` | 15,455 |
+| `mail`, slashed | `Fill`, `Weight` and `Roundness` | 11,300 |
+| `folder` containing `star` | `Fill`, `Weight` and `Roundness` | 15,700 |
 
 ## Roundness
 
@@ -79,8 +84,19 @@ the middle of what it is inside of, else its own middle.
 | A part with symmetry 3 to 12 | Something that spins: a gear, a fan | 182 |
 
 These are hints for choosing, not a decision: a star has five-fold symmetry and does not spin. What
-is drawn as one connected shape, such as a clock's two hands or a bolt joined to its battery, is one part
-and cannot be split.
+is drawn as one connected shape, such as a bolt joined to its battery, is one part and cannot be split. A clock's hands
+are the exception, below.
+
+## Clocks
+
+`schedule`, `alarm`, `history` and most of the other clocks draw both hands as one bent stroke, which could
+only turn as a whole. `parts` tells such a stroke by its shape: two straight arms that meet at the center of a
+ring. It splits it there into two parts, with `hand` set to `Hour` or `Minute` (the longer), each with a round end at the pivot.
+24 icon names in version 2.978 are clocks by this rule, and none of them is anything else.
+
+`showingTime(time)` turns each hand at its own rate from one value in hours, so 10.5 is half past ten. The
+font draws the hands almost equally long, so the hour hand is shortened to 0.65 of the minute hand.
+To drive the hands yourself, turn the two parts by angles of your own.
 
 ## Limits
 

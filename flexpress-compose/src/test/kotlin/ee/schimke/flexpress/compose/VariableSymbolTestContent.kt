@@ -35,8 +35,9 @@ import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import de.infix.testBalloon.framework.core.JUnit4RulesContext
 import de.infix.testBalloon.integration.robolectric.RobolectricTestSuiteContent
-import ee.schimke.flexpress.ROUNDNESS_AXIS
 import ee.schimke.flexpress.Symbol
+import ee.schimke.flexpress.SymbolAngle
+import ee.schimke.flexpress.SymbolAxis
 import ee.schimke.flexpress.SymbolRole
 import ee.schimke.flexpress.materialSymbols
 import kotlin.math.roundToInt
@@ -73,22 +74,26 @@ internal class VariableSymbolTestContent :
     } asContextForEach
       {
         val badged = Symbol("notifications").badge("add_circle")
-        for ((tag, from, to) in
-          listOf(Triple("wght", 100f, 700f), Triple("FILL", 0f, 1f), Triple("bell", 0f, 180f))) {
-          test("moving $tag redraws without recomposition") {
+        for ((attribute, from, to) in
+          listOf(
+            Triple(SymbolAxis.Weight, 100f, 700f),
+            Triple(SymbolAxis.Fill, 0f, 1f),
+            Triple(SymbolAngle("bell"), 0f, 180f),
+          )) {
+          test("moving $attribute redraws without recomposition") {
             var value by mutableFloatStateOf(from)
             var compositions = 0
             composeRule.setContent {
               SideEffect { compositions++ }
               Box(Modifier.background(Color.Black)) {
                 VariableSymbol(
-                  Symbol("notifications").turning("bell").badge("add_circle"),
+                  Symbol("notifications").turning(SymbolAngle("bell")).badge("add_circle"),
                   materialSymbols,
-                  mapOf(tag to { value }),
+                  mapOf(attribute to { value }),
                   48.dp,
                   contentDescription = "Alerts",
                   modifier = Modifier.testTag("symbol"),
-                  location = mapOf(ROUNDNESS_AXIS to 50f),
+                  location = mapOf(SymbolAxis.Roundness to 50f),
                   colors = { if (it.role == SymbolRole.Badge) Color.Red else Color.Green },
                 )
               }
@@ -102,14 +107,14 @@ internal class VariableSymbolTestContent :
             assertThat(badge).isGreaterThan(0)
             assertThat(movedBell).isNotEqualTo(bell)
             // Turning the bell leaves its badge upright and where it was.
-            if (tag == "bell") assertThat(movedBadge).isEqualTo(badge)
+            if (attribute == SymbolAngle("bell")) assertThat(movedBadge).isEqualTo(badge)
             else assertThat(movedBadge).isGreaterThan(badge)
             composeRule.onNodeWithContentDescription("Alerts").assertExists()
           }
         }
 
         test("an attribute without a value is an error") {
-          val outline = materialSymbols.outline(badged, listOf("wght"))
+          val outline = materialSymbols.outline(badged, listOf(SymbolAxis.Weight))
           val error = runCatching {
             composeRule.setContent { VariableSymbol(outline, emptyMap(), 48.dp, null) }
           }

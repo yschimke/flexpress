@@ -28,10 +28,10 @@ import kotlin.math.sqrt
 public class SymbolOutline
 @InternalFlexpressApi
 constructor(
-  /** The animated axes' tags, in the order each outline takes them. */
-  public val axes: List<String>,
-  /** The tags of the animated angles, in degrees. */
-  public val angles: List<String>,
+  /** The animated axes, in the order each outline takes them. */
+  public val axes: List<SymbolAxis>,
+  /** The animated angles and times. */
+  public val angles: List<SymbolAttribute>,
   /** What to draw, from the back to the front. */
   public val layers: List<SymbolLayer>,
 )
@@ -63,16 +63,27 @@ constructor(
 )
 
 /**
- * A clockwise turn by the value of [angle], in degrees, about ([pivotX], [pivotY]) in font units
- * with y up. In a list, the first is the outermost.
+ * A clockwise turn about ([pivotX], [pivotY]), in font units with y up, by [scale] times the value
+ * of [by] plus [offset], in degrees. In a list, the first is the outermost.
  */
 public class SymbolTurn
 @InternalFlexpressApi
-constructor(public val angle: String, public val pivotX: Float, public val pivotY: Float)
+constructor(
+  /** The angle or time it follows. */
+  public val by: SymbolAttribute,
+  public val pivotX: Float,
+  public val pivotY: Float,
+  /** Degrees for each unit of the value: 1 for an angle, 30 for the hours of an hour hand. */
+  public val scale: Float = 1f,
+  public val offset: Float = 0f,
+) {
+  /** The turn, in degrees, where [by]'s value is [value]. */
+  public fun degrees(value: Float): Float = value * scale + offset
+}
 
 /**
  * The fonts [Symbol]s are drawn from: one variable icon font such as Material Symbols, or its sharp
- * and rounded styles, which adds a [ROUNDNESS_AXIS] between them that neither font has.
+ * and rounded styles, which adds a [SymbolAxis.Roundness] between them that neither font has.
  *
  * At roundness 0 an outline is exactly [font]'s and at 100 exactly [rounded]'s, at every value of
  * the other axes. Between them each corner is an arc on its way to the rounded one.
@@ -96,7 +107,8 @@ public class SymbolFont(
   /** The axes that can be animated or fixed. */
   public val axes: List<FontAxis> =
     font.axes +
-      if (rounded == null) emptyList() else listOf(FontAxis(ROUNDNESS_AXIS, 0f, 0f, ROUNDNESS_MAX))
+      if (rounded == null) emptyList()
+      else listOf(FontAxis(SymbolAxis.Roundness.tag, 0f, 0f, ROUNDNESS_MAX))
 
   /** Whether the font has an icon named [name]. */
   public operator fun contains(name: String): Boolean = glyph(font, name) != null
@@ -122,9 +134,9 @@ public class SymbolFont(
 
   /**
    * [symbol] worked out for animating [axes], the others held at [location]. They can be any of the
-   * font's axes and any angle the symbol is [turning][Symbol.turning] by. A badge or inset is a
-   * little bolder than its place in the font's weights, so that it stays legible at its smaller
-   * size.
+   * font's axes, any angle the symbol is [turning][Symbol.turning] by and any time it is
+   * [showing][Symbol.showingTime]. A badge or inset is a little bolder than its place in the font's
+   * weights, so that it stays legible at its smaller size.
    *
    * With [pixelSize], the size in pixels the symbol will be drawn at, the outlines are simplified
    * as [VariableFont.outline] does. [rightToLeft] puts the start on the right; icons are not
@@ -137,8 +149,8 @@ public class SymbolFont(
    */
   public fun outline(
     symbol: Symbol,
-    axes: List<String>,
-    location: Map<String, Float> = emptyMap(),
+    axes: List<SymbolAttribute>,
+    location: Map<out SymbolAttribute, Float> = emptyMap(),
     pixelSize: Float? = null,
     rightToLeft: Boolean = false,
   ): SymbolOutline {
@@ -207,37 +219,43 @@ private data class WeightMap(val gain: Float) {
 /** Places the parts of a symbol, in font units with the em box from 0 to [em] both ways. */
 private class SymbolLayout(
   private val symbols: SymbolFont,
-  variables: List<String>,
-  private val fixed: Map<String, Float>,
+  variables: List<SymbolAttribute>,
+  private val fixed: Map<out SymbolAttribute, Float>,
   private val pixelSize: Float?,
   private val rightToLeft: Boolean,
 ) {
   private val font = symbols.font
   private val tags = symbols.axes.map { it.tag }.toSet()
-  private val axes = variables.filter { it in tags }
-  private val angles = variables - tags
-  private val location = fixed.filterKeys { it in tags }
+  private val animated = variables.filterIsInstance<SymbolAxis>()
+  private val axes = animated.map { it.tag }
+  private val angles = variables.filter { it !is SymbolAxis }
+  private val location = buildMap {
+    for ((attribute, value) in fixed) if (attribute is SymbolAxis) put(attribute.tag, value)
+  }
   private val em = font.unitsPerEm.toFloat()
   private val weightIndex = font.axes.indexOfFirst { it.tag == WEIGHT_AXIS }
-  /** The [ROUNDNESS_AXIS]' index, after the font's own axes. */
+  /** The [SymbolAxis.Roundness]'s index, after the font's own axes. */
   private val roundnessIndex = font.axes.size
   private val indices = axes.map { tag -> symbols.axes.indexOfFirst { it.tag == tag } }
   private val roundness =
-    (location[ROUNDNESS_AXIS] ?: 0f).coerceIn(0f, SymbolFont.ROUNDNESS_MAX) /
+    (location[SymbolAxis.Roundness.tag] ?: 0f).coerceIn(0f, SymbolFont.ROUNDNESS_MAX) /
       SymbolFont.ROUNDNESS_MAX
   private val roundnessTent = listOf(Tent(roundnessIndex, 0f, 1f, 1f))
   private val gap = em * GAP
 
-  private val turned = mutableSetOf<String>()
+  private val turned = mutableSetOf<SymbolAttribute>()
 
   fun outline(node: SymbolNode): SymbolOutline {
     val pieces = build(node, WeightMap(1f), 1f)
-    val unknown = (angles + fixed.keys) - tags - turned
+    val unknown =
+      (animated + angles + fixed.keys).filter {
+        if (it is SymbolAxis) it.tag !in tags else it !in turned
+      }
     require(unknown.isEmpty()) {
       "$unknown are neither the font's axes, $tags, nor angles the symbol turns by, $turned"
     }
     return SymbolOutline(
-      axes,
+      animated,
       angles,
       pieces.map { piece ->
         SymbolLayer(
@@ -265,6 +283,7 @@ private class SymbolLayout(
       is SymbolNode.Parted ->
         build(node.base, weight, scale).flatMap { if (it.splits) split(it) else listOf(it) }
       is SymbolNode.Turned -> turned(node, build(node.base, weight, scale))
+      is SymbolNode.Telling -> telling(node, build(node.base, weight, scale))
       is SymbolNode.Slashed -> slashed(build(node.base, weight, scale), weight)
       is SymbolNode.Badged -> {
         val base = build(node.base, weight, scale)
@@ -325,11 +344,20 @@ private class SymbolLayout(
   /** [piece], a whole icon, as its separate parts. */
   private fun split(piece: Piece): List<Piece> {
     val groups = symbols.partsOf(piece.icon)
-    require(groups.sumOf { it.contours.size } == piece.contours.size) {
+    require(groups.flatMap { it.contours }.distinct().size == piece.contours.size) {
       "'${piece.icon}' is drawn from different shapes when it is round, so it has no parts there"
     }
     return groups.map { group ->
-      piece.copy(part = group.part.index, contours = group.contours.map { piece.contours[it] })
+      val contours = group.contours.map { piece.contours[it] }
+      val own =
+        group.hand?.let { hand ->
+          contours.map {
+            requireNotNull(hand.of(it, rest(piece.weight))) {
+              "'${piece.icon}' has no separate ${hand.hand} hand here"
+            }
+          }
+        }
+      piece.copy(part = group.part.index, contours = own ?: contours)
     }
   }
 
@@ -347,18 +375,62 @@ private class SymbolLayout(
         em * (node.pivotX ?: part?.pivotX ?: 0.5f),
         em * (1 - (node.pivotY ?: part?.pivotY ?: 0.5f)),
       )
-    fun Piece.turn() = copy(turns = listOf(turn) + turns)
-    fun Cut.turn() = copy(turns = listOf(turn) + turns)
-    if (part == null) return base.map { it.turn().copy(cuts = it.cuts.map { cut -> cut.turn() }) }
-    // Only the part turns, with the holes it makes in others: not a badge, nor the badge's gap.
-    return base
-      .flatMap { if (it.splits) apart(it) else listOf(it) }
-      .map { piece ->
-        val own = piece.role == SymbolRole.Base && piece.part == part.index
-        (if (own) piece.turn() else piece).copy(
-          cuts = piece.cuts.map { if (it.part == part.index) it.turn() else it },
-        )
+    if (part != null) return base.apart().turn(part.index, turn)
+    return base.map { piece ->
+      piece.copy(
+        turns = listOf(turn) + piece.turns,
+        cuts = piece.cuts.map { it.copy(turns = listOf(turn) + it.turns) },
+      )
+    }
+  }
+
+  private fun List<Piece>.apart() = flatMap { if (it.splits) apart(it) else listOf(it) }
+
+  /**
+   * Only the base icon's [part] turned, with the holes it makes in others: not a badge, nor the
+   * badge's gap. [reshape] changes the part first.
+   */
+  private fun List<Piece>.turn(
+    part: Int,
+    turn: SymbolTurn,
+    reshape: (SymbolContour, WeightMap) -> SymbolContour = { contour, _ -> contour },
+  ): List<Piece> = map { piece ->
+    val cuts =
+      piece.cuts.map { cut ->
+        if (cut.part != part) cut
+        else
+          cut.copy(
+            contours = cut.contours.map { reshape(it, cut.weight) },
+            turns = listOf(turn) + cut.turns,
+          )
       }
+    if (piece.role != SymbolRole.Base || piece.part != part) piece.copy(cuts = cuts)
+    else
+      piece.copy(
+        contours = piece.contours.map { reshape(it, piece.weight) },
+        turns = listOf(turn) + piece.turns,
+        cuts = cuts,
+      )
+  }
+
+  private fun telling(node: SymbolNode.Telling, base: List<Piece>): List<Piece> {
+    turned += node.time
+    val icon = base.first { it.role == SymbolRole.Base }.icon
+    val hands =
+      symbols.partsOf(icon).mapNotNull { group -> group.hand?.let { group.part.index to it } }
+    require(hands.isNotEmpty()) { "'$icon' has no clock hands" }
+    val minute = hands.first { it.second.hand == ClockHand.Minute }.second
+    return hands.fold(base.apart()) { pieces, (part, hand) ->
+      val hour = hand.hand == ClockHand.Hour
+      val rate = if (hour) HOUR_DEGREES else MINUTE_DEGREES
+      val turn = SymbolTurn(node.time, hand.pivot.x, hand.pivot.y, rate, -hand.rest)
+      val spare = if (hour) hand.length - minute.length * HOUR_LENGTH else 0f
+      if (spare <= 0) pieces.turn(part, turn)
+      else
+        pieces.turn(part, turn) { contour, weight ->
+          hand.shortened(contour, spare, rest(weight))
+        }
+    }
   }
 
   /**
@@ -387,7 +459,7 @@ private class SymbolLayout(
     val container = build(node.container, weight, scale).single()
     // The opening is the largest inner edge of the outline, even when the container is drawn
     // filled.
-    val outlined = SymbolLayout(symbols, emptyList(), location - FILL_AXIS, null, rightToLeft)
+    val outlined = SymbolLayout(symbols, emptyList(), fixed - SymbolAxis.Fill, null, rightToLeft)
     val opening =
       outlined
         .glyph(name, weight)
@@ -599,7 +671,7 @@ private class SymbolLayout(
       c.map { FormPoint(it.x * scale + x, it.y * scale + y) }
     }
     fun List<SymbolTurn>.moved() = map {
-      SymbolTurn(it.angle, it.pivotX * scale + dx, it.pivotY * scale + dy)
+      SymbolTurn(it.by, it.pivotX * scale + dx, it.pivotY * scale + dy, it.scale, it.offset)
     }
     return map { p ->
       p.copy(
@@ -708,6 +780,11 @@ private class SymbolLayout(
 
   private companion object {
     const val WEIGHT_AXIS = "wght"
+    /** How far each hand goes in an hour. */
+    const val HOUR_DEGREES = 30f
+    const val MINUTE_DEGREES = 360f
+    /** The most an hour hand telling the time is of the minute hand. */
+    const val HOUR_LENGTH = 0.65f
     /** The gap around a badge, as a fraction of the em: 1.25 of Material's 24. */
     const val GAP = 0.052f
     /** How much of a badge hangs past the corner of the ink it sits on. */

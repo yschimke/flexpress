@@ -22,8 +22,8 @@ import java.awt.geom.PathIterator
 import kotlin.math.abs
 
 /** This outline at axis [values], in font units with y down and the top of the box at 0. */
-internal fun VariableTextOutline.awtPath(values: Map<String, Float>): Path2D.Float {
-  val c = evaluate(FloatArray(axes.size) { values.getValue(axes[it]) })
+internal fun VariableTextOutline.awtPath(values: Map<out SymbolAttribute, Float>): Path2D.Float {
+  val c = evaluate(FloatArray(axes.size) { checkNotNull(values[SymbolAxis(axes[it])]) })
   val path = Path2D.Float(Path2D.WIND_NON_ZERO)
   var p = 0
   fun y(i: Int) = ascender - c[i]
@@ -38,11 +38,11 @@ internal fun VariableTextOutline.awtPath(values: Map<String, Float>): Path2D.Flo
   return path
 }
 
-private fun List<SymbolTurn>.transform(em: Int, values: Map<String, Float>) =
+private fun List<SymbolTurn>.transform(em: Int, values: Map<out SymbolAttribute, Float>) =
   AffineTransform().also { t ->
     forEach {
       t.rotate(
-        Math.toRadians((values[it.angle] ?: 0f).toDouble()),
+        Math.toRadians(it.degrees(values[it.by] ?: 0f).toDouble()),
         it.pivotX.toDouble(),
         em - it.pivotY.toDouble(),
       )
@@ -50,7 +50,7 @@ private fun List<SymbolTurn>.transform(em: Int, values: Map<String, Float>) =
   }
 
 /** The area [this] fills at [values], cuts taken out and turns applied. */
-internal fun SymbolLayer.area(values: Map<String, Float>): Area {
+internal fun SymbolLayer.area(values: Map<out SymbolAttribute, Float>): Area {
   val em = outline.ascender
   val area = Area(turns.transform(em, values).createTransformedShape(outline.awtPath(values)))
   for (cut in cuts) {
@@ -62,7 +62,7 @@ internal fun SymbolLayer.area(values: Map<String, Float>): Area {
 }
 
 /** The area [this] fills at [values]. */
-internal fun SymbolOutline.area(values: Map<String, Float>): Area =
+internal fun SymbolOutline.area(values: Map<out SymbolAttribute, Float>): Area =
   Area().also { all -> layers.forEach { all.add(it.area(values)) } }
 
 /** The size of the area, in square font units. */
