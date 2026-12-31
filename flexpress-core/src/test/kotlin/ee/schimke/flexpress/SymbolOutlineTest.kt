@@ -21,6 +21,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import de.infix.testBalloon.framework.core.testSuite
 import java.awt.BasicStroke
 import java.awt.geom.Area
+import java.awt.geom.Ellipse2D
 
 private const val EM = 960f
 
@@ -196,6 +197,37 @@ val SymbolOutlineTest by testSuite {
         assertThat(turned.differenceFrom(plain.area(at))).isGreaterThan(1000.0)
       }
     }
+  }
+
+  test("turning a part twice turns the hole it makes twice") {
+    val clock = Symbol("schedule")
+    val fill = mapOf("FILL" to 1f)
+    val twice = clock.turning("a", part = 1).turning("b", part = 1)
+    val half = materialSymbols.outline(twice, listOf("a", "b"), fill)
+    val once = materialSymbols.outline(clock.turning("a", part = 1), listOf("a"), fill)
+    assertThat(
+        half.area(mapOf("a" to 90f, "b" to 90f)).differenceFrom(once.area(mapOf("a" to 180f))),
+      )
+      .isLessThan(1.0)
+  }
+
+  test("turning a part leaves a badge, its parts and its gap where they are") {
+    val badged = Symbol("schedule").badge(Symbol("wifi").inParts())
+    val outline =
+      materialSymbols.outline(
+        badged.turning("a", part = 1),
+        listOf("a"),
+        mapOf("FILL" to 1f),
+      )
+    val (still, turned) = listOf(0f, 90f).map { mapOf("a" to it) }
+    for (layer in outline.layers.filter { it.role == SymbolRole.Badge }) {
+      assertThat(layer.area(turned).differenceFrom(layer.area(still))).isLessThan(1.0)
+    }
+    // Away from the hands, the face and the gap in it are the same.
+    val hands = Area(Ellipse2D.Double(EM * 0.25, EM * 0.25, EM * 0.5, EM * 0.5))
+    val before = outline.area(still).apply { subtract(hands) }
+    val after = outline.area(turned).apply { subtract(hands) }
+    assertThat(after.differenceFrom(before)).isLessThan(1.0)
   }
 
   test("each part is a layer of its own") {

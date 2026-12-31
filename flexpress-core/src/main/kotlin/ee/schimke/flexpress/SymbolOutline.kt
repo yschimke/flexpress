@@ -172,12 +172,16 @@ private data class Piece(
   val cuts: List<Cut> = emptyList(),
 )
 
-/** A region taken out of a piece, following the weight and turns of the piece it comes from. */
+/**
+ * A region taken out of a piece, following the weight and turns of the piece it comes from. With
+ * [part] it is that part of the same base icon, and turns when the part does.
+ */
 private data class Cut(
   val contours: List<SymbolContour>,
   val weight: WeightMap,
   val turns: List<SymbolTurn>,
   val windings: Set<Int>,
+  val part: Int? = null,
 )
 
 /**
@@ -338,24 +342,31 @@ private class SymbolLayout(
         em * (node.pivotX ?: part?.pivotX ?: 0.5f),
         em * (1 - (node.pivotY ?: part?.pivotY ?: 0.5f)),
       )
-    fun Piece.turn() =
-      copy(
-        turns = listOf(turn) + turns,
-        cuts = cuts.map { it.copy(turns = listOf(turn) + it.turns) },
-      )
-    if (part == null) return base.map { it.turn() }
-    return base.flatMap { piece ->
-      if (!piece.splits)
-        return@flatMap listOf(if (piece.part == part.index) piece.turn() else piece)
-      // A part inside another is a hole in it where that is filled, and filled where it is not.
-      val parts = split(piece)
-      val moving = parts[part.index].turn()
-      val still = parts.filter { it.part != part.index }
-      val around = still.filter { it.part == part.inside }
-      val holes = still.filter { symbols.parts(icon)[it.part!!].inside == part.index }
-      still.map {
-        if (it in around || it in holes) it.copy(cuts = it.cuts + moving.cut()) else it
-      } + moving.copy(cuts = moving.cuts + (around + holes).map { it.cut() })
+    fun Piece.turn() = copy(turns = listOf(turn) + turns)
+    fun Cut.turn() = copy(turns = listOf(turn) + turns)
+    if (part == null) return base.map { it.turn().copy(cuts = it.cuts.map { cut -> cut.turn() }) }
+    // Only the part turns, with the holes it makes in others: not a badge, nor the badge's gap.
+    return base
+      .flatMap { if (it.splits) apart(it) else listOf(it) }
+      .map { piece ->
+        val own = piece.role == SymbolRole.Base && piece.part == part.index
+        (if (own) piece.turn() else piece).copy(
+          cuts = piece.cuts.map { if (it.part == part.index) it.turn() else it },
+        )
+      }
+  }
+
+  /**
+   * [piece], a whole icon, as parts that can move. One inside another is a hole in it where that is
+   * filled, and filled where it is not, so each is cut out of the other.
+   */
+  private fun apart(piece: Piece): List<Piece> {
+    val parts = symbols.parts(piece.icon)
+    val pieces = split(piece)
+    return pieces.map { one ->
+      val i = one.part!!
+      val related = pieces.filter { parts[it.part!!].inside == i || parts[i].inside == it.part }
+      one.copy(cuts = one.cuts + related.map { it.cut().copy(part = it.part) })
     }
   }
 
@@ -588,7 +599,10 @@ private class SymbolLayout(
         role = role,
         contours = p.contours.placed(),
         turns = p.turns.moved(),
-        cuts = p.cuts.map { it.copy(contours = it.contours.placed(), turns = it.turns.moved()) },
+        cuts =
+          p.cuts.map {
+            it.copy(contours = it.contours.placed(), turns = it.turns.moved(), part = null)
+          },
       )
     }
   }
