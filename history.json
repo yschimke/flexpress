@@ -1,6 +1,6 @@
 {
     "formatVersion": "compose-preview-history/v1",
-    "generatedFrom": "7e2feef23058aa7ce4c9c4e82ed8eb47d732aca9",
+    "generatedFrom": "8bf5e1d0ba0c9f1713d9d97e68625f4259b9ffd7",
     "previews": {
         "flexpress-compose/ee.schimke.flexpress.compose.GeneratedTextPreviewsKt.GeneratedTextWeightAnimatedPreview": {
             "path": "renders/flexpress-compose/GeneratedTextWeightAnimatedPreview-b63c5ec1.gif",
@@ -466,6 +466,21 @@
                 }
             ],
             "observations": 2,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-compose/ee.schimke.flexpress.compose.VariableSymbolPreviewsKt.SymbolReadingsPreview": {
+            "path": "renders/flexpress-compose/SymbolReadingsPreview-61e97890.png",
+            "versions": [
+                {
+                    "blob": "211164c3a9ef8d66807c36ec6f9b06a9c073b783",
+                    "commit": "8bf5e1d0ba0c9f1713d9d97e68625f4259b9ffd7",
+                    "date": "2026-12-31T14:49:05Z",
+                    "sourceSha": "b43b9a7f",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
             "unstable": false,
             "flapCount": 0
         },
@@ -964,6 +979,21 @@
                     "commit": "2593596e59a2b0f0d3a59be4d2c8bbdb1ba62d87",
                     "date": "2026-11-06T23:37:53Z",
                     "sourceSha": "73c14f16",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.RemoteSymbolPreviewsKt.RemoteSymbolReadingsPreview": {
+            "path": "renders/flexpress-remote/RemoteSymbolReadingsPreview-bb43e976.gif",
+            "versions": [
+                {
+                    "blob": "9d8fd1874f70d915899293fb56b6e90fb9886e38",
+                    "commit": "8bf5e1d0ba0c9f1713d9d97e68625f4259b9ffd7",
+                    "date": "2026-12-31T14:49:05Z",
+                    "sourceSha": "b43b9a7f",
                     "commits": 1
                 }
             ],
