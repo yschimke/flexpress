@@ -17,6 +17,7 @@
 package ee.schimke.flexpress
 
 import android.annotation.SuppressLint
+import androidx.compose.remote.creation.compose.capture.writer
 import androidx.compose.remote.creation.compose.layout.RemoteCanvas
 import androidx.compose.remote.creation.compose.layout.RemoteComposable
 import androidx.compose.remote.creation.compose.modifier.RemoteModifier
@@ -92,11 +93,10 @@ public fun RemoteVariableFontCurvedText(
 
   RemoteCanvas(modifier = modifier.width(side).height(side)) {
     val state = remoteComposeCreationState
-    val writer = state.document
+    val writer = state.writer
     val paint = writer.rcPaint.setAntiAlias(true)
     val constant = color.constantValueOrNull
-    if (constant != null) paint.setColor(constant)
-    else paint.setColorId(color.getIdForCreationState(state))
+    if (constant != null) paint.setColor(constant) else paint.setColorId(state.getId(color))
     paint.commit()
 
     val scale = fontScale(fontSize, pixelSize, font.unitsPerEm)
@@ -104,7 +104,7 @@ public fun RemoteVariableFontCurvedText(
     val grown =
       if (growLeadingGlyph) {
         animateRemoteFloatAsState(text.length.toRemoteFloat(), remoteTween(300)).also {
-          it.getFloatIdForCreationState(state)
+          state.getFloatId(it)
         }
       } else {
         null

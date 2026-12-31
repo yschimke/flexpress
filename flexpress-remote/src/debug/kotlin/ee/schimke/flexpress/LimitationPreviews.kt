@@ -32,8 +32,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rememberNamedRemoteFloat
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.ExperimentalRemotePlayerApi
@@ -173,7 +173,7 @@ private fun EmbeddedVariableFontText(
       text,
       font,
       mapOf("wght" to wght),
-      size.dp.asRdp(),
+      size.rdp,
       color = Color.White.rc,
     )
   }

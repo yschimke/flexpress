@@ -18,11 +18,10 @@ package ee.schimke.flexpress.codegen
 
 import androidx.compose.remote.creation.compose.capture.captureSingleRemoteDocument
 import androidx.compose.remote.creation.compose.state.RemoteFloat
-import androidx.compose.remote.creation.compose.state.asRdp
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rememberNamedRemoteFloat
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertWithMessage
 import de.infix.testBalloon.framework.core.TestConfig
@@ -131,7 +130,7 @@ private val fontFile = File(fontsDir, "res/raw/${testFonts[1].resource}.ttf")
 
 private val font = testFonts[1].font
 
-private val size = 22.dp.asRdp()
+private val size = 22.rdp
 
 private val cases: List<Triple<String, @Composable () -> Unit, @Composable () -> Unit>> =
   listOf(
