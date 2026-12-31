@@ -155,6 +155,9 @@ internal class RemoteSymbolTestContent :
                 .isLessThan(0.02f)
             }
           }
+          assertWithMessage("expressions of $symbol that a condition can hold still")
+            .that(stats!!.conditionalExpressions)
+            .isEqualTo(0)
           println("$symbol moving ${places.first().keys}: $stats")
         }
 

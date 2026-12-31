@@ -29,8 +29,8 @@ import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
 import androidx.compose.remote.creation.compose.state.MutableRemoteBoolean
 import androidx.compose.remote.creation.compose.state.RemoteAnimationSpec
 import androidx.compose.remote.creation.compose.state.RemoteEasing
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rememberNamedRemoteBoolean
 import androidx.compose.remote.creation.compose.state.remoteSpring
 import androidx.compose.remote.creation.compose.state.remoteTween
@@ -87,7 +87,7 @@ internal class RemoteSymbolToggleTestContent :
                   symbol,
                   materialSymbols,
                   state,
-                  SIZE.dp.asRdp(),
+                  SIZE.rdp,
                   on = on,
                   animationSpec = spec,
                   color = Color.White.rc,

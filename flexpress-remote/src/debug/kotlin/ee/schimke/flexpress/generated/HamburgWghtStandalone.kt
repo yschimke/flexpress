@@ -220,6 +220,8 @@ private object HamburgWghtStandaloneOutline {
         if (tents.isEmpty()) {
           drawPath(basePath, paint)
         } else {
+          // Written before the conditions below, inside which they would stop updating.
+          tents.forEach { remoteComposeCreationState.getFloatId(it) }
           val keyPaths = keys.map { path(it) }
           tents.forEachIndexed { i, scalar ->
             val draw = { drawTweenPath(basePath, keyPaths[i], scalar, 0f.rf, 1f.rf, paint) }
