@@ -1,6 +1,6 @@
 {
     "formatVersion": "compose-preview-history/v1",
-    "generatedFrom": "8bf5e1d0ba0c9f1713d9d97e68625f4259b9ffd7",
+    "generatedFrom": "b75d75017f8a54e92646e287120bb5e4f047835c",
     "previews": {
         "flexpress-compose/ee.schimke.flexpress.compose.GeneratedTextPreviewsKt.GeneratedTextWeightAnimatedPreview": {
             "path": "renders/flexpress-compose/GeneratedTextWeightAnimatedPreview-b63c5ec1.gif",
@@ -994,6 +994,21 @@
                     "commit": "8bf5e1d0ba0c9f1713d9d97e68625f4259b9ffd7",
                     "date": "2026-12-31T14:49:05Z",
                     "sourceSha": "b43b9a7f",
+                    "commits": 1
+                }
+            ],
+            "observations": 1,
+            "unstable": false,
+            "flapCount": 0
+        },
+        "flexpress-remote/ee.schimke.flexpress.RemoteSymbolPreviewsKt.RemoteSymbolTogglesPreview": {
+            "path": "renders/flexpress-remote/RemoteSymbolTogglesPreview-5d911167.gif",
+            "versions": [
+                {
+                    "blob": "048dbafaeaa98568c3b8c56681e12916587f60c2",
+                    "commit": "b75d75017f8a54e92646e287120bb5e4f047835c",
+                    "date": "2026-12-31T15:08:59Z",
+                    "sourceSha": "69b20669",
                     "commits": 1
                 }
             ],
