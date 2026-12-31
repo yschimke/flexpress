@@ -19,6 +19,7 @@ package ee.schimke.flexpress
 import androidx.compose.remote.core.CoreDocument
 import androidx.compose.remote.core.Operation
 import androidx.compose.remote.core.WireBuffer
+import androidx.compose.remote.core.operations.ConditionalOperations
 import androidx.compose.remote.core.operations.FloatExpression
 import androidx.compose.remote.core.operations.PathData
 import androidx.compose.remote.core.operations.layout.Container
@@ -33,6 +34,8 @@ internal data class DocumentStats(
   val expressions: Int,
   val expressionTokens: Int,
   val pathFloats: Int,
+  /** Expressions that stop updating while the condition around them is false. */
+  val conditionalExpressions: Int,
 ) {
   override fun toString(): String =
     "%,7d B  %5d ops  %5d exprs  %6d tokens (%.1f/expr)  %6d path floats"
@@ -55,6 +58,10 @@ internal data class DocumentStats(
         expressions = expressions.size,
         expressionTokens = expressions.sumOf { it.mSrcValue.size },
         pathFloats = ops.filterIsInstance<PathData>().sumOf { pathFloats(it) },
+        conditionalExpressions =
+          ops.filterIsInstance<ConditionalOperations>().sumOf { conditional ->
+            flatten(conditional.list).count { it is FloatExpression }
+          },
       )
     }
 

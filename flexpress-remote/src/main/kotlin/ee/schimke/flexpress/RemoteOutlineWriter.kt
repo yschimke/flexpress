@@ -61,6 +61,9 @@ internal class RemoteOutlineWriter(
       scope.drawPath(base, paint)
       return
     }
+    // Later outlines share these. One first written inside a condition below would stop updating
+    // whenever that condition is false.
+    tents.forEach { scope.remoteComposeCreationState.getFloatId(it) }
     val keys = body.keys.map { key -> outline.path(key) { it } }
     tents.forEachIndexed { i, scalar ->
       val draw = { scope.drawTweenPath(base, keys[i], scalar, 0f.rf, 1f.rf, paint) }
