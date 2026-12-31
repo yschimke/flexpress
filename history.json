@@ -1,6 +1,6 @@
 {
     "formatVersion": "compose-preview-history/v1",
-    "generatedFrom": "b75d75017f8a54e92646e287120bb5e4f047835c",
+    "generatedFrom": "46a5641da679029127b4923527e9b7c48a320648",
     "previews": {
         "flexpress-compose/ee.schimke.flexpress.compose.GeneratedTextPreviewsKt.GeneratedTextWeightAnimatedPreview": {
             "path": "renders/flexpress-compose/GeneratedTextWeightAnimatedPreview-b63c5ec1.gif",
@@ -930,6 +930,13 @@
             "path": "renders/flexpress-remote/RemoteEffectShimmerAnimatedPreview-4e1a18e8.gif",
             "versions": [
                 {
+                    "blob": "3fa21e4db2e456e372bd23dcd15cf729f5838391",
+                    "commit": "46a5641da679029127b4923527e9b7c48a320648",
+                    "date": "2026-12-31T15:29:19Z",
+                    "sourceSha": "e1817b7f",
+                    "commits": 1
+                },
+                {
                     "blob": "273daa3262da7e69a8fead059e61311ec137f1e1",
                     "commit": "2593596e59a2b0f0d3a59be4d2c8bbdb1ba62d87",
                     "date": "2026-11-06T23:37:53Z",
@@ -937,7 +944,7 @@
                     "commits": 1
                 }
             ],
-            "observations": 1,
+            "observations": 2,
             "unstable": false,
             "flapCount": 0
         },
@@ -1020,6 +1027,13 @@
             "path": "renders/flexpress-remote/RemoteSymbolsPreview-3cf9aafe.gif",
             "versions": [
                 {
+                    "blob": "386ff2134a66f9ae15bc21db67a5a2527ff55c7f",
+                    "commit": "46a5641da679029127b4923527e9b7c48a320648",
+                    "date": "2026-12-31T15:29:19Z",
+                    "sourceSha": "e1817b7f",
+                    "commits": 1
+                },
+                {
                     "blob": "8a302391755ef4b53f30b7779e78cee61295ed26",
                     "commit": "7e2feef23058aa7ce4c9c4e82ed8eb47d732aca9",
                     "date": "2026-12-31T11:40:50Z",
@@ -1034,7 +1048,7 @@
                     "commits": 1
                 }
             ],
-            "observations": 2,
+            "observations": 3,
             "unstable": false,
             "flapCount": 0
         },
