@@ -6,6 +6,13 @@ package ee.schimke.flexpress.codegen {
     enum_constant public static final ee.schimke.flexpress.codegen.CodegenTarget RemoteCompose;
   }
 
+  public final class SymbolNamesCodegen {
+    method public String generate(String packageName, String objectName, java.util.Collection<java.lang.String> names, String fontName, optional String? fileHeader);
+    method public String propertyName(String name);
+    method public boolean write(File sourceRoot, String packageName, String objectName, java.util.Collection<java.lang.String> names, String fontName, optional String? fileHeader, optional boolean update);
+    field public static final ee.schimke.flexpress.codegen.SymbolNamesCodegen INSTANCE;
+  }
+
   public final class VariableFontCodegen {
     method public String generate(String packageName, String functionName, ee.schimke.flexpress.VariableFont font, String fontName, String text, java.util.List<java.lang.String> axes, optional java.util.Map<java.lang.String,java.lang.Float> location, optional Float? pixelSize, optional float tolerancePixels, optional String? fileHeader, optional ee.schimke.flexpress.codegen.CodegenTarget target, optional boolean standalone);
     method public boolean write(File sourceRoot, String packageName, String functionName, ee.schimke.flexpress.VariableFont font, String fontName, String text, java.util.List<java.lang.String> axes, optional java.util.Map<java.lang.String,java.lang.Float> location, optional Float? pixelSize, optional float tolerancePixels, optional String? fileHeader, optional boolean update, optional ee.schimke.flexpress.codegen.CodegenTarget target, optional boolean standalone);

@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ee.schimke.composeai.preview.AnimatedPreview
+import ee.schimke.flexpress.materialsymbols.MaterialSymbols
 import ee.schimke.flexpress.remote.R
 
 /** The two dozen test icons of Material Symbols, sharp and rounded. */
@@ -71,35 +72,43 @@ internal fun SymbolScene(font: SymbolFont) {
     ) {
       // A badge in each corner; weight, roundness, both and fill moving.
       Row {
-        val bell = Symbol("notifications")
-        Icon(bell.badge("add_circle", BadgeCorner.TopStart), font, weight)
-        Icon(bell.badge("check_circle", BadgeCorner.TopEnd), font, roundness)
-        Icon(bell.badge("star", BadgeCorner.BottomStart), font, weight + roundness)
-        Icon(bell.badge("cancel", BadgeCorner.BottomEnd, BadgeSize.Large), font, fill)
+        val bell = MaterialSymbols.Notifications
+        Icon(bell.badge(MaterialSymbols.AddCircle, BadgeCorner.TopStart), font, weight)
+        Icon(bell.badge(MaterialSymbols.CheckCircle, BadgeCorner.TopEnd), font, roundness)
+        Icon(bell.badge(MaterialSymbols.Star, BadgeCorner.BottomStart), font, weight + roundness)
+        Icon(bell.badge(MaterialSymbols.Cancel, BadgeCorner.BottomEnd, BadgeSize.Large), font, fill)
       }
       Row {
-        Icon(Symbol("notifications").slash(), font, weight)
-        Icon(Symbol("folder").containing("star"), font, fill)
-        Icon(Symbol("shield").containing("favorite").badge("check"), font, roundness)
-        Icon(Symbol("favorite").on(Symbol("photo_camera"), 0.6f, 0.25f, 0.25f), font, weight)
+        Icon(MaterialSymbols.Notifications.slash(), font, weight)
+        Icon(MaterialSymbols.Folder.containing(MaterialSymbols.Star), font, fill)
+        Icon(
+          MaterialSymbols.Shield.containing(MaterialSymbols.Favorite).badge(MaterialSymbols.Check),
+          font,
+          roundness,
+        )
+        Icon(
+          MaterialSymbols.Favorite.on(MaterialSymbols.PhotoCamera, 0.6f, 0.25f, 0.25f),
+          font,
+          weight,
+        )
       }
       // Parts in colors of their own, and parts a clock telling the time, and a gear.
       Row {
         Icon(
-          Symbol("wifi").inParts(),
+          MaterialSymbols.Wifi.inParts(),
           font,
           weight,
         )
         // From nine to twelve in six seconds.
         val time = mapOf(SymbolTime() to seconds(6f) * 3f + 9f)
-        Icon(Symbol("schedule").inParts().showingTime(), font, time)
+        Icon(MaterialSymbols.Schedule.inParts().showingTime(), font, time)
         Icon(
-          Symbol("settings").turning(gear).badge("bolt"),
+          MaterialSymbols.Settings.turning(gear).badge(MaterialSymbols.Bolt),
           font,
           mapOf(gear to seconds(6f) * 360f),
         )
         Icon(
-          Symbol("schedule").showingTime().badge("notifications"),
+          MaterialSymbols.Schedule.showingTime().badge(MaterialSymbols.Notifications),
           font,
           time,
           location = mapOf(SymbolAxis.Fill to 1f),

@@ -85,7 +85,7 @@ val SymbolOutlineTest by testSuite {
     val symbol =
       Symbol("notifications")
         .turning(SymbolAngle("swing"))
-        .badge("add_circle", BadgeCorner.TopEnd)
+        .badge(Symbol("add_circle"), BadgeCorner.TopEnd)
         .slash()
     val moving = materialSymbols.outline(symbol, values.keys.toList())
     for (mask in 0 until (1 shl values.size)) {
@@ -109,7 +109,7 @@ val SymbolOutlineTest by testSuite {
           test("$corner $size${if (rightToLeft) " right to left" else ""}") {
             val outline =
               materialSymbols.outline(
-                Symbol("photo_camera").badge("add_circle", corner, size),
+                Symbol("photo_camera").badge(Symbol("add_circle"), corner, size),
                 emptyList(),
                 mapOf(SymbolAxis.Fill to 1f),
                 rightToLeft = rightToLeft,
@@ -141,7 +141,10 @@ val SymbolOutlineTest by testSuite {
     for (badge in listOf("add", "star", "bolt", "check")) {
       test(badge) {
         val outline =
-          materialSymbols.outline(Symbol("photo_camera").badge(badge), listOf(SymbolAxis.Weight))
+          materialSymbols.outline(
+            Symbol("photo_camera").badge(Symbol(badge)),
+            listOf(SymbolAxis.Weight),
+          )
         for (weight in listOf(100f, 400f, 700f)) {
           val at = mapOf(SymbolAxis.Weight to weight)
           val (base, top) = outline.layers
@@ -155,7 +158,7 @@ val SymbolOutlineTest by testSuite {
   }
 
   test("content fits its container and is cut out of it when filled") {
-    val symbol = Symbol("shield").containing("star")
+    val symbol = Symbol("shield").containing(Symbol("star"))
     val outline = materialSymbols.outline(symbol, listOf(SymbolAxis.Fill))
     val (container, star) = outline.layers
     val open = mapOf(SymbolAxis.Fill to 0f)
@@ -180,7 +183,7 @@ val SymbolOutlineTest by testSuite {
 
   // The font draws both hands as one bent stroke.
   test("parts of a clock") {
-    val (face, hour, minute) = materialSymbols.parts("schedule")
+    val (face, hour, minute) = materialSymbols.parts(Symbol("schedule"))
     assertThat(face.symmetry).isEqualTo(SymbolPart.ROUND)
     assertThat(face.inside).isNull()
     assertThat(face.hand).isNull()
@@ -196,7 +199,9 @@ val SymbolOutlineTest by testSuite {
 
   testSuite("only a clock has hands") {
     for (icon in listOf("check_circle", "add_circle", "cancel", "check", "settings", "wifi")) {
-      test(icon) { assertThat(materialSymbols.parts(icon).mapNotNull { it.hand }).isEmpty() }
+      test(icon) {
+        assertThat(materialSymbols.parts(Symbol(icon)).mapNotNull { it.hand }).isEmpty()
+      }
     }
   }
 
@@ -252,7 +257,7 @@ val SymbolOutlineTest by testSuite {
   }
 
   test("a gear looks the same every sixth of a turn") {
-    assertThat(materialSymbols.parts("settings").first().symmetry).isEqualTo(6)
+    assertThat(materialSymbols.parts(Symbol("settings")).first().symmetry).isEqualTo(6)
     val outline =
       materialSymbols.outline(
         Symbol("settings").turning(SymbolAngle("a")),
@@ -295,7 +300,7 @@ val SymbolOutlineTest by testSuite {
                 mapOf(SymbolAxis.Roundness to roundness),
               )
               .layers
-          val parts = materialSymbols.parts(icon)
+          val parts = materialSymbols.parts(Symbol(icon))
           assertThat(layers).hasSize(parts.size)
           for ((layer, part) in layers.zip(parts)) {
             val box = layer.area(emptyMap()).bounds2D

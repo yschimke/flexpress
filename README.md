@@ -8,6 +8,8 @@ re-instancing a font: the font's own variation model, evaluated as the text is d
 - `flexpress-compose`: Jetpack Compose UI (`VariableFontText`).
 - `flexpress-codegen`: work an outline out at build time so the app needs no font
   ([recipe](flexpress-codegen/README.md)).
+- [`flexpress-material-symbols`](flexpress-material-symbols/README.md): every Material Symbols icon by name
+  (`MaterialSymbols.AddCircle`).
 - [`flexpress-rust`](flexpress-rust/README.md): the reader and outlines for `no_std` Rust, such as on
   an ESP32.
 
@@ -115,7 +117,7 @@ rest with `location`. See [How](flexpress-remote/README.md#how).
 ## Using
 
 Published to Maven Central as `ee.schimke.flexpress:flexpress-remote`, `flexpress-compose`,
-`flexpress-core` and `flexpress-codegen`, all at one version.
+`flexpress-core`, `flexpress-codegen` and `flexpress-material-symbols`, all at one version.
 
 ## Building
 

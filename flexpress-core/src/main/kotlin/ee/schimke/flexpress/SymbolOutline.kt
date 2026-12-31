@@ -110,8 +110,8 @@ public class SymbolFont(
       if (rounded == null) emptyList()
       else listOf(FontAxis(SymbolAxis.Roundness.tag, 0f, 0f, ROUNDNESS_MAX))
 
-  /** Whether the font has an icon named [name]. */
-  public operator fun contains(name: String): Boolean = glyph(font, name) != null
+  /** Whether the font has [icon], which must be a single one. */
+  public operator fun contains(icon: Symbol): Boolean = glyph(font, icon.name) != null
 
   private val outlines =
     object : LinkedHashMap<List<Any?>, SymbolOutline>(CACHE_SIZE, 0.75f, true) {
@@ -120,10 +120,16 @@ public class SymbolFont(
     }
 
   /**
-   * The separate shapes of the icon [name], the largest first: what [Symbol.inParts] draws one by
-   * one and [Symbol.turning] can turn. They are the shapes of the unfilled icon.
+   * The separate shapes of [icon], which must be a single one, the largest first: what
+   * [Symbol.inParts] draws one by one and [Symbol.turning] can turn. They are the shapes of the
+   * unfilled icon.
    */
-  public fun parts(name: String): List<SymbolPart> = partsOf(name).map { it.part }
+  public fun parts(icon: Symbol): List<SymbolPart> = parts(icon.name)
+
+  internal fun parts(name: String): List<SymbolPart> = partsOf(name).map { it.part }
+
+  private val Symbol.name: String
+    get() = requireNotNull(node as? SymbolNode.Glyph) { "$this is not a single icon" }.name
 
   internal fun partsOf(name: String): List<ContourGroup> {
     val id = requireNotNull(glyph(font, name)) { "the font has no icon '$name'" }

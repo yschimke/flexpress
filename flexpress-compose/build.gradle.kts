@@ -46,6 +46,7 @@ dependencies {
   implementation(libs.compose.ui.text)
   implementation(libs.compose.ui.unit)
 
+  debugImplementation(projects.flexpressMaterialSymbols)
   debugImplementation(libs.compose.animation.core)
   debugImplementation(libs.compose.foundation)
   debugImplementation(libs.compose.foundation.layout)
@@ -56,6 +57,7 @@ dependencies {
 
   testImplementation(testFixtures(projects.flexpressCore))
   testImplementation(projects.flexpressCodegen)
+  testImplementation(projects.flexpressMaterialSymbols)
   testImplementation(libs.testballoon.framework.core)
   // TestBalloon runs Android unit tests through JUnit 4, and Compose's test rule is one of its
   // rules.

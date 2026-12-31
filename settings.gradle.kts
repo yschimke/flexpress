@@ -29,3 +29,6 @@ include(":flexpress-compose")
 
 // Works an outline out at build time and writes it as Kotlin source.
 include(":flexpress-codegen")
+
+// A Symbol for every icon in Material Symbols.
+include(":flexpress-material-symbols")

@@ -13,7 +13,8 @@ own variation model and evaluates it as the text is drawn.
 | `flexpress-core` | JVM: the variable-font reader, the variation model and `VariableTextOutline` |
 | `flexpress-remote` | Remote Compose: `RemoteVariableFontText` |
 | `flexpress-compose` | Compose UI: `VariableFontText` |
-| `flexpress-codegen` | JVM: generates an outline as Kotlin source at build time |
+| `flexpress-codegen` | JVM: generates an outline or an icon font's names as Kotlin source at build time |
+| `flexpress-material-symbols` | JVM: `MaterialSymbols`, a generated `Symbol` for every icon name |
 | `flexpress-rust` | Rust, `no_std`: the reader and outlines again, and a filler for small panels |
 | `fonts/` | The OFL test fonts shared by every module's previews and tests |
 
