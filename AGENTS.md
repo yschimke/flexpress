@@ -57,6 +57,9 @@ Declarations shared between modules but not meant for apps are public behind
   debug `@Preview` in `flexpress-remote` and `flexpress-compose` and comments the before/after
   diff on the PR. Add a preview with any new visual surface; render locally with
   `./gradlew composePreviewRender`.
+- **The web site is built from the code.** Its demos are `SiteDemos.kt` in `flexpress-remote`'s debug
+  source and its guides are the READMEs ([`site/README.md`](site/README.md)). Give a new visual API a
+  demo there.
 - **Re-check PR state before every push**; if the PR has merged, branch fresh from `origin/main`.
 - **Don't merge your own PR.**
 

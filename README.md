@@ -3,6 +3,8 @@
 Animate variable-font axes — weight, width, slant, roundness, grade — without ever loading or
 re-instancing a font: the font's own variation model, evaluated as the text is drawn.
 
+**[Try it in your browser](https://yschimke.github.io/flexpress/)**: live demos of the text, the icons and the effects.
+
 - `flexpress-core`: a small variable-font reader and the precomputed text outline.
 - `flexpress-remote`: Remote Compose (`RemoteVariableFontText`).
 - `flexpress-compose`: Jetpack Compose UI (`VariableFontText`).
