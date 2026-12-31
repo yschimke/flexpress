@@ -46,10 +46,12 @@ constructor(
    */
   public val pivotX: Float,
   public val pivotY: Float,
+  /** Which hand of a clock this is, or null when it is not one. */
+  public val hand: ClockHand? = null,
 ) {
   override fun toString(): String =
     "SymbolPart($index, x $left..$right, y $top..$bottom, symmetry $symmetry, inside $inside, " +
-      "pivot $pivotX, $pivotY)"
+      "pivot $pivotX, $pivotY${hand?.let { ", $it hand" }.orEmpty()})"
 
   public companion object {
     /** The [symmetry] of a circle. */
@@ -61,7 +63,13 @@ constructor(
  * A part, the indices of the glyph's contours it is made of, and the winding number of what it
  * fills: -1, or 1 for a part in another's hole.
  */
-internal class ContourGroup(val part: SymbolPart, val contours: List<Int>, val winding: Int)
+internal class ContourGroup(
+  val part: SymbolPart,
+  val contours: List<Int>,
+  val winding: Int,
+  /** Where this is one of two hands drawn by the same contour, how to tell it from the other. */
+  val hand: Hand? = null,
+)
 
 internal const val FILL_AXIS = "FILL"
 
@@ -73,6 +81,8 @@ internal const val FILL_AXIS = "FILL"
  * a hole itself once that is filled. So a contour's direction does not say what it is; the winding
  * of what is around it does. The contours that are nothing when unfilled go with the hole they
  * fill.
+ *
+ * A clock's hands are usually one bent stroke, but turn at different rates, so they are two parts.
  */
 internal fun findParts(font: VariableFont, id: Int): List<ContourGroup> {
   val em = font.unitsPerEm.toFloat()
@@ -121,30 +131,64 @@ internal fun findParts(font: VariableFont, id: Int): List<ContourGroup> {
   val centers = order.map { root ->
     symmetry(drawn.filter { group[it] == root }.map { open[it] }, em)
   }
-  return order.mapIndexed { index, root ->
+  val hands = order.map { root ->
+    if (drawn.count { group[it] == root } != 1) null
+    else findHands(open[root], drawn.filter { group[it] != root }.map { open[it] }, em)
+  }
+  // Two hands take two places in the list.
+  val places = hands.runningFold(0) { place, pair -> place + (pair?.size ?: 1) }
+  return order.flatMapIndexed { index, root ->
     val box = open[root].bounds()
-    val inside = parent[root]?.let { order.indexOf(group[it]) }
+    val around = parent[root]?.let { order.indexOf(group[it]) }
+    val inside = around?.let { places[it] }
     val (symmetry, middle) = centers[index]
     val pivot =
       when {
         symmetry > 1 -> middle
-        inside != null -> centers[inside].second
+        around != null -> centers[around].second
         else -> box.center
       }
-    ContourGroup(
-      SymbolPart(
-        index,
-        box.left / em,
-        1 - box.top / em,
-        box.right / em,
-        1 - box.bottom / em,
-        symmetry,
-        inside,
-        pivot.x / em,
-        1 - pivot.y / em,
+    val contours = open.indices.filter { group[it] == root }
+    val turning = if (area[root] < 0) -1 else 1
+    hands[index]?.let { pair ->
+      return@flatMapIndexed pair.mapIndexed { i, hand ->
+        val tip = hand.pivot + hand.along * hand.length
+        val reach = hand.halfWidth
+        ContourGroup(
+          SymbolPart(
+            places[index] + i,
+            (minOf(tip.x, hand.pivot.x) - reach) / em,
+            1 - (maxOf(tip.y, hand.pivot.y) + reach) / em,
+            (maxOf(tip.x, hand.pivot.x) + reach) / em,
+            1 - (minOf(tip.y, hand.pivot.y) - reach) / em,
+            1,
+            inside,
+            hand.pivot.x / em,
+            1 - hand.pivot.y / em,
+            hand.hand,
+          ),
+          contours,
+          turning,
+          hand,
+        )
+      }
+    }
+    listOf(
+      ContourGroup(
+        SymbolPart(
+          places[index],
+          box.left / em,
+          1 - box.top / em,
+          box.right / em,
+          1 - box.bottom / em,
+          symmetry,
+          inside,
+          pivot.x / em,
+          1 - pivot.y / em,
+        ),
+        contours,
+        turning,
       ),
-      open.indices.filter { group[it] == root },
-      if (area[root] < 0) -1 else 1,
     )
   }
 }

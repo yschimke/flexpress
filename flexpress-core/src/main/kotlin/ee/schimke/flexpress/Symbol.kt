@@ -15,9 +15,6 @@
  */
 package ee.schimke.flexpress
 
-/** The axis tag a [SymbolFont] of two styles adds: 0 is its sharp font, 100 its rounded one. */
-public const val ROUNDNESS_AXIS: String = "ROND"
-
 /** The corner of a symbol a badge sits in. Start and end follow the reading direction. */
 public enum class BadgeCorner {
   TopStart,
@@ -103,19 +100,29 @@ public class Symbol private constructor(internal val node: SymbolNode) {
   public fun inParts(): Symbol = Symbol(SymbolNode.Parted(node))
 
   /**
-   * This turned clockwise by [angle], the tag of a value in degrees: animated or fixed as an axis
-   * is. What is added afterwards, such as a badge, stays upright.
+   * This turned clockwise by [angle], animated or fixed as an axis is. What is added afterwards,
+   * such as a badge, stays upright.
    *
    * With [part], only that one of [SymbolFont.parts] of the icon turns. It turns about [pivotX] and
    * [pivotY], fractions of the symbol's box from its top left, or where they are not given about
    * [SymbolPart.pivotX] and [SymbolPart.pivotY] (without a part, the middle of the box).
    */
   public fun turning(
-    angle: String,
+    angle: SymbolAngle,
     part: Int? = null,
     pivotX: Float? = null,
     pivotY: Float? = null,
   ): Symbol = Symbol(SymbolNode.Turned(node, angle, part, pivotX, pivotY))
+
+  /**
+   * This clock showing [time], animated or fixed as an axis is. Each hand goes round at its own
+   * rate. The font draws the two about as long as each other, so the hour hand is made shorter.
+   *
+   * The icon must have a [SymbolPart.hand] of each kind among [SymbolFont.parts], as `schedule` and
+   * `alarm` do.
+   */
+  public fun showingTime(time: SymbolTime = SymbolTime()): Symbol =
+    Symbol(SymbolNode.Telling(node, time))
 
   override fun equals(other: Any?): Boolean = other is Symbol && other.node == node
 
@@ -140,11 +147,13 @@ internal sealed interface SymbolNode {
 
   data class Turned(
     val base: SymbolNode,
-    val angle: String,
+    val angle: SymbolAngle,
     val part: Int?,
     val pivotX: Float?,
     val pivotY: Float?,
   ) : SymbolNode
+
+  data class Telling(val base: SymbolNode, val time: SymbolTime) : SymbolNode
 
   data class Slashed(val base: SymbolNode) : SymbolNode
 

@@ -67,12 +67,12 @@ internal class RemoteSymbolTestContent :
       object : JUnit4RulesContext() {
         val composeRule = rule(createAndroidComposeRule<ComponentActivity>())
 
-        val values = mutableStateMapOf<String, Float>()
+        val values = mutableStateMapOf<SymbolAttribute, Float>()
 
         var stats by mutableStateOf<DocumentStats?>(null)
 
         @Composable
-        fun Player(symbol: Symbol, location: Map<String, Float>) {
+        fun Player(symbol: Symbol, location: Map<SymbolAttribute, Float>) {
           val initial = values.toMap()
           val doc = rememberRemoteDocument {
             RemoteVariableSymbol(
@@ -118,8 +118,8 @@ internal class RemoteSymbolTestContent :
 
         fun check(
           symbol: Symbol,
-          places: List<Map<String, Float>>,
-          location: Map<String, Float> = emptyMap(),
+          places: List<Map<out SymbolAttribute, Float>>,
+          location: Map<SymbolAttribute, Float> = emptyMap(),
         ) {
           RemoteComposePlayerFlags.isEmbeddedPlayerEnabled = true
           values.putAll(places.first())
@@ -132,7 +132,15 @@ internal class RemoteSymbolTestContent :
           for (place in places) {
             values.putAll(place)
             val drawn = settled()
-            val expected = reference(outline, location + place, (SIZE * density).roundToInt())
+            val expected =
+              reference(
+                outline,
+                buildMap {
+                  putAll(location)
+                  putAll(place)
+                },
+                (SIZE * density).roundToInt(),
+              )
             for ((player, bitmap) in drawn) {
               val off = difference(bitmap, expected)
               assertWithMessage("$player player of $symbol at $place differs by $off of the ink")
@@ -174,16 +182,16 @@ internal class RemoteSymbolTestContent :
         RemoteComposePlayerFlags.isEmbeddedPlayerEnabled = false
       } asContextForEach
       {
-        val all = listOf("FILL", "wght", ROUNDNESS_AXIS)
+        val all = listOf(SymbolAxis.Fill, SymbolAxis.Weight, SymbolAxis.Roundness)
         val ends =
           listOf(
-            mapOf("FILL" to 0f, "wght" to 400f, ROUNDNESS_AXIS to 0f),
-            mapOf("FILL" to 1f, "wght" to 700f, ROUNDNESS_AXIS to 100f),
-            mapOf("FILL" to 0.4f, "wght" to 230f, ROUNDNESS_AXIS to 60f),
+            mapOf(SymbolAxis.Fill to 0f, SymbolAxis.Weight to 400f, SymbolAxis.Roundness to 0f),
+            mapOf(SymbolAxis.Fill to 1f, SymbolAxis.Weight to 700f, SymbolAxis.Roundness to 100f),
+            mapOf(SymbolAxis.Fill to 0.4f, SymbolAxis.Weight to 230f, SymbolAxis.Roundness to 60f),
           )
         // What moves is up to the caller: nothing, any one attribute, or several.
         for (moving in
-          listOf(emptyList<String>()) + all.map { listOf(it) } + listOf(all.drop(1), all)) {
+          listOf(emptyList<SymbolAxis>()) + all.map { listOf(it) } + listOf(all.drop(1), all)) {
           test("a badged symbol moving $moving") {
             check(
               Symbol("notifications").badge("add_circle"),
@@ -196,7 +204,7 @@ internal class RemoteSymbolTestContent :
           test("a badge at $corner") {
             check(
               Symbol("home").badge("star", corner, BadgeSize.Large),
-              ends.map { it - "FILL" },
+              ends.map { it - SymbolAxis.Fill },
             )
           }
         }
@@ -215,24 +223,49 @@ internal class RemoteSymbolTestContent :
         for (fill in listOf(0f, 1f)) {
           test("turning a part and a whole at fill $fill") {
             check(
-              Symbol("schedule").turning("hands", part = 1).turning("all").badge("bolt"),
+              Symbol("schedule")
+                .turning(SymbolAngle("hands"), part = 1)
+                .turning(SymbolAngle("all"))
+                .badge("bolt"),
               listOf(
-                mapOf("hands" to 0f, "all" to 0f),
-                mapOf("hands" to 130f, "all" to 20f),
+                mapOf(SymbolAngle("hands") to 0f, SymbolAngle("all") to 0f),
+                mapOf(SymbolAngle("hands") to 130f, SymbolAngle("all") to 20f),
               ),
-              location = mapOf("FILL" to fill),
+              location = mapOf(SymbolAxis.Fill to fill),
             )
           }
         }
 
+        for (fill in listOf(0f, 1f)) {
+          test("a clock at several times at fill $fill") {
+            check(
+              Symbol("schedule").showingTime(time).badge("bolt"),
+              listOf(0f, 4.5f, 10.15f, 21.9f).map { mapOf(time to it) },
+              location = mapOf(SymbolAxis.Fill to fill),
+            )
+          }
+        }
+
+        test("a clock at a fixed time") {
+          check(Symbol("schedule").showingTime(time), listOf(emptyMap()), mapOf(time to 8.3f))
+        }
+
         test("a fixed angle") {
-          check(Symbol("settings").turning("a"), listOf(emptyMap()), mapOf("a" to 20f))
+          check(
+            Symbol("settings").turning(SymbolAngle("a")),
+            listOf(emptyMap()),
+            mapOf(SymbolAngle("a") to 20f),
+          )
         }
       }
   })
 
 /** [outline] drawn white on black, [size] pixels square. */
-private fun reference(outline: SymbolOutline, values: Map<String, Float>, size: Int): Bitmap {
+private fun reference(
+  outline: SymbolOutline,
+  values: Map<SymbolAttribute, Float>,
+  size: Int,
+): Bitmap {
   val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
   val canvas = Canvas(bitmap)
   canvas.drawColor(android.graphics.Color.BLACK)
@@ -242,7 +275,7 @@ private fun reference(outline: SymbolOutline, values: Map<String, Float>, size: 
   canvas.translate(0f, -em)
   fun turn(turns: List<SymbolTurn>, direction: Float) {
     for (t in if (direction > 0) turns.asReversed() else turns) {
-      canvas.rotate((values[t.angle] ?: 0f) * direction, t.pivotX, t.pivotY)
+      canvas.rotate(t.degrees(values[t.by] ?: 0f) * direction, t.pivotX, t.pivotY)
     }
   }
   for (layer in outline.layers) {
@@ -259,8 +292,8 @@ private fun reference(outline: SymbolOutline, values: Map<String, Float>, size: 
   return bitmap
 }
 
-private fun VariableTextOutline.androidPath(values: Map<String, Float>): Path {
-  val c = evaluate(FloatArray(axes.size) { values.getValue(axes[it]) })
+private fun VariableTextOutline.androidPath(values: Map<SymbolAttribute, Float>): Path {
+  val c = evaluate(FloatArray(axes.size) { checkNotNull(values[SymbolAxis(axes[it])]) })
   val path = Path()
   var p = 0
   for (verb in verbs) {
@@ -291,3 +324,4 @@ private fun difference(a: Bitmap, b: Bitmap): Float {
 }
 
 private const val SIZE = 48
+private val time = SymbolTime()

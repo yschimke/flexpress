@@ -36,18 +36,16 @@ import androidx.compose.ui.graphics.Color
  * Draws [symbol], an icon or one composed of several, with any of its attributes driven by
  * [RemoteFloat]s, without the player ever loading a font.
  *
- * Each attribute, an axis of the font, [ROUNDNESS_AXIS] or an angle the symbol is
- * [turning][Symbol.turning] by, can be a value the player evaluates, in [axes], or fixed as the
- * document is made, in [location]. What is fixed costs the document nothing. One axis that moves is
- * a tween between whole outlines; several are an expression per coordinate, which is larger; an
- * angle is one rotation.
+ * Each attribute, a [SymbolAxis], a [SymbolAngle] or a [SymbolTime], can be a value the player
+ * evaluates, in [axes], or fixed as the document is made, in [location]. What is fixed costs the
+ * document nothing. One axis that moves is a tween between whole outlines; several are an
+ * expression per coordinate, which is larger; an angle is one rotation.
  *
- * @param axes The attributes that move, by tag, in user units: `FILL` 0 to 1, `wght` 100 to 700,
- *   [ROUNDNESS_AXIS] 0 to 100, angles in degrees clockwise.
+ * @param axes The attributes that move, such as [SymbolAxis.Fill], each with its value.
  * @param size The width and height of the symbol's box.
  * @param color The color of every layer [colors] does not color.
  * @param location Values for the attributes not in [axes], held fixed; missing axes take their
- *   defaults and missing angles 0.
+ *   defaults and missing angles and times 0.
  * @param rightToLeft Whether the start corners are on the right.
  * @param colors The color of each layer, such as by its [SymbolLayer.role] or [SymbolLayer.part].
  */
@@ -56,11 +54,11 @@ import androidx.compose.ui.graphics.Color
 public fun RemoteVariableSymbol(
   symbol: Symbol,
   font: SymbolFont,
-  axes: Map<String, RemoteFloat>,
+  axes: Map<out SymbolAttribute, RemoteFloat>,
   size: RemoteDp,
   modifier: RemoteModifier = RemoteModifier,
   color: RemoteColor = Color.Black.rc,
-  location: Map<String, Float> = emptyMap(),
+  location: Map<out SymbolAttribute, Float> = emptyMap(),
   rightToLeft: Boolean = false,
   colors: (SymbolLayer) -> RemoteColor = { color },
 ) {
@@ -80,11 +78,11 @@ public fun RemoteVariableSymbol(
 @RemoteComposable
 public fun RemoteVariableSymbol(
   outline: SymbolOutline,
-  axes: Map<String, RemoteFloat>,
+  axes: Map<out SymbolAttribute, RemoteFloat>,
   size: RemoteDp,
   modifier: RemoteModifier = RemoteModifier,
   color: RemoteColor = Color.Black.rc,
-  location: Map<String, Float> = emptyMap(),
+  location: Map<out SymbolAttribute, Float> = emptyMap(),
   colors: (SymbolLayer) -> RemoteColor = { color },
 ) {
   val variables = (outline.axes + outline.angles).toSet()
@@ -93,7 +91,11 @@ public fun RemoteVariableSymbol(
   RemoteCanvas(modifier = modifier.width(size).height(size)) {
     val em = outline.layers.first().outline.unitsPerEm
     val scale = fontScale(size, pixelSize, em)
-    val writer = RemoteOutlineWriter(this, axes)
+    val writer =
+      RemoteOutlineWriter(
+        this,
+        outline.axes.associate { it.tag to checkNotNull(axes[it]) },
+      )
     remoteCanvas.save()
     remoteCanvas.translate(0f.rf, scale * em.toFloat())
     remoteCanvas.scale(scale, -scale)
@@ -116,17 +118,19 @@ public fun RemoteVariableSymbol(
 @SuppressLint("RestrictedApi")
 private fun RemoteDrawScope.turn(
   turns: List<SymbolTurn>,
-  axes: Map<String, RemoteFloat>,
-  location: Map<String, Float>,
+  axes: Map<out SymbolAttribute, RemoteFloat>,
+  location: Map<out SymbolAttribute, Float>,
   back: Boolean,
 ) {
   for (turn in if (back) turns.asReversed() else turns) {
     // The canvas has y up here, so clockwise is negative.
     val direction = if (back) 1f else -1f
-    val fixed = location[turn.angle] ?: 0f
+    val fixed = turn.degrees(location[turn.by] ?: 0f)
     val degrees =
-      axes[turn.angle]?.let { it * direction }
-        ?: if (fixed == 0f) continue else (fixed * direction).rf
+      axes[turn.by]?.let {
+        val scaled = it * (turn.scale * direction)
+        if (turn.offset == 0f) scaled else scaled + turn.offset * direction
+      } ?: if (fixed == 0f) continue else (fixed * direction).rf
     remoteCanvas.rotate(degrees, turn.pivotX.rf, turn.pivotY.rf)
   }
 }

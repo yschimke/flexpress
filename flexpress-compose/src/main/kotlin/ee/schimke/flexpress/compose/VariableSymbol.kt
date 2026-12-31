@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
-import ee.schimke.flexpress.ROUNDNESS_AXIS
 import ee.schimke.flexpress.Symbol
+import ee.schimke.flexpress.SymbolAttribute
 import ee.schimke.flexpress.SymbolCut
 import ee.schimke.flexpress.SymbolFont
 import ee.schimke.flexpress.SymbolLayer
@@ -47,19 +47,17 @@ import ee.schimke.flexpress.SymbolTurn
 import ee.schimke.flexpress.VariableTextOutlineEvaluator
 
 /**
- * Draws [symbol], an icon or one composed of several, with any of its attributes animated: the axes
- * of [font], [ROUNDNESS_AXIS] and the angles it is [turning][Symbol.turning] by. As in
- * [VariableFontText], the animated values are read only while drawing, so changing them neither
- * recomposes nor lays out.
+ * Draws [symbol], an icon or one composed of several, with any of its attributes animated: any
+ * [SymbolAxis], and the angles and times it turns by. As in [VariableFontText], the animated values
+ * are read only while drawing, so changing them neither recomposes nor lays out.
  *
- * @param axes The animated attributes, by tag, each with a function giving its current value in
- *   user units (`FILL` 0 to 1, `wght` 100 to 700, [ROUNDNESS_AXIS] 0 to 100, angles in degrees
- *   clockwise), called while drawing.
+ * @param axes The animated attributes, such as [SymbolAxis.Fill], each with a function giving its
+ *   current value, called while drawing.
  * @param size The width and height of the symbol's box.
  * @param contentDescription What accessibility services read for it, or null when it is decorative.
  * @param color The color of every layer [colors] does not color; [Color.Unspecified] draws black.
  * @param location Values for the attributes not in [axes], held fixed; missing axes take their
- *   defaults and missing angles 0.
+ *   defaults and missing angles and times 0.
  * @param colors The color of each layer, such as by its [SymbolLayer.role] or [SymbolLayer.part],
  *   called while drawing.
  */
@@ -67,12 +65,12 @@ import ee.schimke.flexpress.VariableTextOutlineEvaluator
 public fun VariableSymbol(
   symbol: Symbol,
   font: SymbolFont,
-  axes: Map<String, () -> Float>,
+  axes: Map<out SymbolAttribute, () -> Float>,
   size: Dp,
   contentDescription: String?,
   modifier: Modifier = Modifier,
   color: Color = Color.Unspecified,
-  location: Map<String, Float> = emptyMap(),
+  location: Map<out SymbolAttribute, Float> = emptyMap(),
   colors: (SymbolLayer) -> Color = { color },
 ) {
   val tags = axes.keys.toList()
@@ -94,20 +92,20 @@ public fun VariableSymbol(
 @Composable
 public fun VariableSymbol(
   outline: SymbolOutline,
-  axes: Map<String, () -> Float>,
+  axes: Map<out SymbolAttribute, () -> Float>,
   size: Dp,
   contentDescription: String?,
   modifier: Modifier = Modifier,
   color: Color = Color.Unspecified,
-  location: Map<String, Float> = emptyMap(),
+  location: Map<out SymbolAttribute, Float> = emptyMap(),
   colors: (SymbolLayer) -> Color = { color },
 ) {
   val variables = (outline.axes + outline.angles).toSet()
   require(axes.keys == variables) { "axes ${axes.keys} must be $variables" }
   val layers = remember(outline) { outline.layers.map(::LayerRenderer) }
-  val sources = outline.axes.map { axes.getValue(it) }
+  val sources = outline.axes.map { checkNotNull(axes[it]) }
   val values = remember(outline) { FloatArray(outline.axes.size) }
-  val degrees = { tag: String -> axes[tag]?.invoke() ?: location[tag] ?: 0f }
+  val value = { by: SymbolAttribute -> axes[by]?.invoke() ?: location[by] ?: 0f }
   val described =
     if (contentDescription == null) Modifier
     else
@@ -129,11 +127,11 @@ public fun VariableSymbol(
           withTransform({
             layer.cuts.forEachIndexed { i, cut: SymbolCut ->
               // The clip stays where it was made when the canvas is turned back.
-              turn(cut.turns, degrees, em, scale, back = false)
+              turn(cut.turns, value, em, scale, back = false)
               clipPath(renderer.cuts[i].path, ClipOp.Difference)
-              turn(cut.turns, degrees, em, scale, back = true)
+              turn(cut.turns, value, em, scale, back = true)
             }
-            turn(layer.turns, degrees, em, scale, back = false)
+            turn(layer.turns, value, em, scale, back = false)
           }) {
             drawPath(renderer.path.path, if (fill.isSpecified) fill else Color.Black)
           }
@@ -152,13 +150,13 @@ private class LayerRenderer(val layer: SymbolLayer) {
 
 private fun DrawTransform.turn(
   turns: List<SymbolTurn>,
-  degrees: (String) -> Float,
+  value: (SymbolAttribute) -> Float,
   em: Float,
   scale: Float,
   back: Boolean,
 ) {
   for (turn in if (back) turns.asReversed() else turns) {
-    val angle = degrees(turn.angle)
+    val angle = turn.degrees(value(turn.by))
     val pivot = Offset(turn.pivotX * scale, (em - turn.pivotY) * scale)
     rotate(if (back) -angle else angle, pivot)
   }

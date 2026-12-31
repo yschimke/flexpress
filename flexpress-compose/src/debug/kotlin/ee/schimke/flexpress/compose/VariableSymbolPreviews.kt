@@ -36,11 +36,14 @@ import androidx.compose.ui.unit.dp
 import ee.schimke.composeai.preview.AnimatedPreview
 import ee.schimke.flexpress.BadgeCorner
 import ee.schimke.flexpress.BadgeSize
-import ee.schimke.flexpress.ROUNDNESS_AXIS
 import ee.schimke.flexpress.Symbol
+import ee.schimke.flexpress.SymbolAngle
+import ee.schimke.flexpress.SymbolAttribute
+import ee.schimke.flexpress.SymbolAxis
 import ee.schimke.flexpress.SymbolFont
 import ee.schimke.flexpress.SymbolLayer
 import ee.schimke.flexpress.SymbolRole
+import ee.schimke.flexpress.SymbolTime
 
 @Composable
 private fun rememberMaterialSymbols(): SymbolFont {
@@ -64,8 +67,8 @@ private fun colorOf(layer: SymbolLayer): Color =
 private fun Icon(
   symbol: Symbol,
   font: SymbolFont,
-  location: Map<String, Float>,
-  axes: Map<String, () -> Float> = emptyMap(),
+  location: Map<out SymbolAttribute, Float>,
+  axes: Map<out SymbolAttribute, () -> Float> = emptyMap(),
 ) =
   VariableSymbol(
     symbol,
@@ -91,7 +94,7 @@ fun SymbolBadgeCornersPreview() {
               Symbol(listOf("mail", "home", "notifications", "photo_camera")[i])
                 .badge("add_circle", corner, size),
               font,
-              mapOf("FILL" to fill, ROUNDNESS_AXIS to 100f * i / 3),
+              mapOf(SymbolAxis.Fill to fill, SymbolAxis.Roundness to 100f * i / 3),
             )
           }
         }
@@ -100,7 +103,10 @@ fun SymbolBadgeCornersPreview() {
   }
 }
 
-/** Slash, container, stack and parts at the lightest, default and heaviest weights. */
+/**
+ * Slash, container, stack, parts and a clock at ten past ten, at the lightest, default and heaviest
+ * weights.
+ */
 @Preview(backgroundColor = 0xffffffff, showBackground = true)
 @Composable
 fun SymbolCompositionsPreview() {
@@ -112,18 +118,22 @@ fun SymbolCompositionsPreview() {
       Symbol("shield").containing("favorite").badge("check"),
       Symbol("favorite").on(Symbol("photo_camera"), scale = 0.6f, x = 0.25f, y = 0.25f),
       Symbol("wifi").inParts(),
-      Symbol("schedule").inParts().turning("angle", part = 1),
+      Symbol("schedule").inParts().showingTime(),
     )
   Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     for (weight in listOf(100f, 400f, 700f)) {
       for (fill in listOf(0f, 1f)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           for (symbol in symbols) {
-            val angle = if (symbol == symbols.last()) mapOf("angle" to 90f) else emptyMap()
+            val time = if (symbol == symbols.last()) mapOf(SymbolTime() to 10.15f) else emptyMap()
             Icon(
               symbol,
               font,
-              mapOf("wght" to weight, "FILL" to fill, ROUNDNESS_AXIS to 100f) + angle,
+              mapOf(
+                SymbolAxis.Weight to weight,
+                SymbolAxis.Fill to fill,
+                SymbolAxis.Roundness to 100f,
+              ) + time,
             )
           }
         }
@@ -148,14 +158,14 @@ fun SymbolAnimatedPreview() {
     )
   val bell = Symbol("notifications").badge("add_circle", BadgeCorner.TopEnd)
   Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Icon(bell, font, emptyMap(), mapOf("wght" to { 100 + 600 * t }))
-    Icon(bell, font, emptyMap(), mapOf(ROUNDNESS_AXIS to { 100 * t }))
-    Icon(bell, font, emptyMap(), mapOf("FILL" to { t }))
+    Icon(bell, font, emptyMap(), mapOf(SymbolAxis.Weight to { 100 + 600 * t }))
+    Icon(bell, font, emptyMap(), mapOf(SymbolAxis.Roundness to { 100 * t }))
+    Icon(bell, font, emptyMap(), mapOf(SymbolAxis.Fill to { t }))
     Icon(
-      Symbol("settings").turning("gear").badge("bolt"),
+      Symbol("settings").turning(SymbolAngle("gear")).badge("bolt"),
       font,
       emptyMap(),
-      mapOf("gear" to { 60 * t }),
+      mapOf(SymbolAngle("gear") to { 60 * t }),
     )
   }
 }

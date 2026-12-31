@@ -54,13 +54,16 @@ private val ink = Color(0xFFE3E2E6)
 private val accent = Color(0xFFFFB1D0)
 private val second = Color(0xFFA9C7FF)
 
+private val gear = SymbolAngle("gear")
+
 /** Every way to compose a symbol, each attribute following the document's own clock. */
+@SuppressLint("RestrictedApi")
 @Composable
 @RemoteComposable
 internal fun SymbolScene(font: SymbolFont) {
-  val weight = mapOf("wght" to wave(100f, 700f, 4f))
-  val roundness = mapOf(ROUNDNESS_AXIS to wave(0f, 100f, 4f))
-  val fill = mapOf("FILL" to wave(0f, 1f, 4f))
+  val weight = mapOf(SymbolAxis.Weight to wave(100f, 700f, 4f))
+  val roundness = mapOf(SymbolAxis.Roundness to wave(0f, 100f, 4f))
+  val fill = mapOf(SymbolAxis.Fill to wave(0f, 1f, 4f))
   RemoteBox(RemoteModifier.fillMaxSize().background(Color(0xFF1B1B1F).rc)) {
     RemoteColumn(
       RemoteModifier.padding(8.rdp),
@@ -80,20 +83,26 @@ internal fun SymbolScene(font: SymbolFont) {
         Icon(Symbol("shield").containing("favorite").badge("check"), font, roundness)
         Icon(Symbol("favorite").on(Symbol("photo_camera"), 0.6f, 0.25f, 0.25f), font, weight)
       }
-      // Parts in colors of their own, and parts that turn.
+      // Parts in colors of their own, and parts a clock telling the time, and a gear.
       Row {
         Icon(
           Symbol("wifi").inParts(),
           font,
           weight,
         )
-        Icon(Symbol("schedule").inParts().turning("hands", part = 1), font, turn("hands", 6f))
-        Icon(Symbol("settings").turning("gear").badge("bolt"), font, turn("gear", 6f))
+        // From nine to twelve in six seconds.
+        val time = mapOf(SymbolTime() to seconds(6f) * 3f + 9f)
+        Icon(Symbol("schedule").inParts().showingTime(), font, time)
         Icon(
-          Symbol("schedule").turning("hands", part = 1),
+          Symbol("settings").turning(gear).badge("bolt"),
           font,
-          turn("hands", 6f),
-          location = mapOf("FILL" to 1f),
+          mapOf(gear to seconds(6f) * 360f),
+        )
+        Icon(
+          Symbol("schedule").showingTime().badge("notifications"),
+          font,
+          time,
+          location = mapOf(SymbolAxis.Fill to 1f),
         )
       }
     }
@@ -101,8 +110,8 @@ internal fun SymbolScene(font: SymbolFont) {
 }
 
 @SuppressLint("RestrictedApi")
-private fun turn(tag: String, seconds: Float): Map<String, RemoteFloat> =
-  mapOf(tag to (RemoteTime().ContinuousSec() % seconds) * (360f / seconds))
+private fun seconds(period: Float): RemoteFloat =
+  (RemoteTime().ContinuousSec() % period) * (1f / period)
 
 @Composable
 @RemoteComposable
@@ -114,8 +123,8 @@ private fun Row(content: @Composable () -> Unit) =
 private fun Icon(
   symbol: Symbol,
   font: SymbolFont,
-  axes: Map<String, RemoteFloat>,
-  location: Map<String, Float> = emptyMap(),
+  axes: Map<out SymbolAttribute, RemoteFloat>,
+  location: Map<out SymbolAttribute, Float> = emptyMap(),
 ) =
   RemoteVariableSymbol(
     symbol,
