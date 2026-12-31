@@ -1,2 +1,2 @@
 markdown==3.11.5
-pygments==2.21.0
+pygments==2.21.1
