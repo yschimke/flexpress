@@ -139,7 +139,7 @@ public fun RemoteVariableSymbol(
 @SuppressLint("RestrictedApi") private fun timeOfDay(): RemoteFloat = RemoteTime().Minutes() / 60f
 
 @SuppressLint("RestrictedApi")
-private fun RemoteColor.forLayer(layer: SymbolLayer): RemoteColor =
+internal fun RemoteColor.forLayer(layer: SymbolLayer): RemoteColor =
   if (layer.role == SymbolRole.Track) copy(alpha = alpha * TRACK_ALPHA) else this
 
 @SuppressLint("RestrictedApi")

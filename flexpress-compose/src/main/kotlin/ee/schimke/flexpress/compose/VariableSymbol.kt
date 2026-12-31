@@ -184,7 +184,7 @@ private class LayerRenderer(val layer: SymbolLayer) {
   val cuts = layer.cuts.map { VariableFontTextRenderer(VariableTextOutlineEvaluator(it.outline)) }
 }
 
-private fun Color.forLayer(layer: SymbolLayer): Color =
+internal fun Color.forLayer(layer: SymbolLayer): Color =
   if (layer.role != SymbolRole.Track) this
   else (if (isSpecified) this else Color.Black).let { it.copy(alpha = it.alpha * TRACK_ALPHA) }
 

@@ -29,9 +29,15 @@ import androidx.compose.remote.creation.compose.modifier.RemoteModifier
 import androidx.compose.remote.creation.compose.modifier.background
 import androidx.compose.remote.creation.compose.modifier.fillMaxSize
 import androidx.compose.remote.creation.compose.modifier.padding
+import androidx.compose.remote.creation.compose.state.RemoteAnimationSpec
+import androidx.compose.remote.creation.compose.state.RemoteBoolean
+import androidx.compose.remote.creation.compose.state.RemoteEasing
 import androidx.compose.remote.creation.compose.state.RemoteFloat
 import androidx.compose.remote.creation.compose.state.rc
 import androidx.compose.remote.creation.compose.state.rdp
+import androidx.compose.remote.creation.compose.state.remoteSpring
+import androidx.compose.remote.creation.compose.state.remoteTween
+import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.RemoteDocumentPlayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -241,4 +247,65 @@ fun RemoteSymbolReadingsPreview() {
   val font = remember { context.materialSymbols() }
   val doc = rememberRemoteDocument(clock = rememberPreviewClock()) { ReadingScene(font) }
   doc.value?.let { RemoteDocumentPlayer(it, 264, 264, Modifier.size(264.dp, 264.dp)) }
+}
+
+/**
+ * Toggles going on and off every second and a half: a tween, an easing that bounces, and springs.
+ */
+@SuppressLint("RestrictedApi")
+@Composable
+@RemoteComposable
+internal fun ToggleScene(font: SymbolFont) {
+  val on = (RemoteTime().ContinuousSec() % 3f).isGreaterThan(1.5f.rf)
+  val tilt = SymbolAngle("tilt")
+  val fill = mapOf(SymbolAxis.Fill to 1f)
+  val bouncy = remoteSpring(dampingRatio = 0.3f, stiffness = 200f)
+  RemoteBox(RemoteModifier.fillMaxSize().background(Color(0xFF1B1B1F).rc)) {
+    RemoteRow(
+      RemoteModifier.padding(8.rdp),
+      horizontalArrangement = RemoteArrangement.spacedBy(8.rdp),
+    ) {
+      Toggle(MaterialSymbols.Bookmark, font, on, fill, remoteTween())
+      Toggle(MaterialSymbols.Favorite, font, on, fill, remoteTween(800, RemoteEasing.Bounce))
+      Toggle(MaterialSymbols.Star.turning(tilt), font, on, fill + (tilt to 72f), bouncy)
+      Toggle(
+        MaterialSymbols.Notifications.turning(tilt),
+        font,
+        on,
+        fill + (tilt to 15f) + (SymbolAxis.Weight to 600f),
+        bouncy,
+      )
+    }
+  }
+}
+
+@Composable
+@RemoteComposable
+private fun Toggle(
+  symbol: Symbol,
+  font: SymbolFont,
+  checked: RemoteBoolean,
+  on: Map<out SymbolAttribute, Float>,
+  spec: RemoteAnimationSpec,
+) =
+  RemoteVariableSymbolToggle(
+    symbol,
+    font,
+    checked,
+    56.rdp,
+    on = on,
+    animationSpec = spec,
+    color = accent.rc,
+    location = mapOf(SymbolAxis.Roundness to 100f),
+  )
+
+@SuppressLint("RestrictedApi")
+@Preview(widthDp = 264, heightDp = 72)
+@AnimatedPreview(durationMs = 3000, frameIntervalMs = 50, showCurves = false)
+@Composable
+fun RemoteSymbolTogglesPreview() {
+  val context = LocalContext.current
+  val font = remember { context.materialSymbols() }
+  val doc = rememberRemoteDocument(clock = rememberPreviewClock()) { ToggleScene(font) }
+  doc.value?.let { RemoteDocumentPlayer(it, 264, 72, Modifier.size(264.dp, 72.dp)) }
 }

@@ -448,6 +448,7 @@ package ee.schimke.flexpress {
   }
 
   public final class SymbolReadingKt {
+    method @ee.schimke.flexpress.InternalFlexpressApi public static java.util.Map<ee.schimke.flexpress.SymbolAttribute,java.lang.Float> offValues(ee.schimke.flexpress.SymbolFont, java.util.Map<? extends ee.schimke.flexpress.SymbolAttribute,java.lang.Float> on, java.util.Map<? extends ee.schimke.flexpress.SymbolAttribute,java.lang.Float> location);
     method @ee.schimke.flexpress.InternalFlexpressApi public static java.util.List<ee.schimke.flexpress.SymbolTime> timesOfDay(ee.schimke.flexpress.SymbolOutline, java.util.Set<? extends ee.schimke.flexpress.SymbolAttribute> axes, java.util.Set<? extends ee.schimke.flexpress.SymbolAttribute> location);
     method @ee.schimke.flexpress.InternalFlexpressApi public static <T> java.util.Map<ee.schimke.flexpress.SymbolAttribute,T> withValue(ee.schimke.flexpress.Symbol, java.util.Map<? extends ee.schimke.flexpress.SymbolAttribute,? extends T> axes, java.util.Map<? extends ee.schimke.flexpress.SymbolAttribute,java.lang.Float> location, T? value);
     property @ee.schimke.flexpress.InternalFlexpressApi public static float TRACK_ALPHA;

@@ -19,6 +19,9 @@ package ee.schimke.flexpress.compose
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.SideEffect
@@ -29,9 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import de.infix.testBalloon.framework.core.JUnit4RulesContext
@@ -175,6 +181,46 @@ internal class VariableSymbolTestContent :
           val now = capture()
           fixed = hours() + 3
           assertThat(now.sameAs(capture())).isFalse()
+        }
+
+        for (spec in listOf(tween(400, easing = LinearEasing), spring<Float>())) {
+          test("a tap toggles it with $spec") {
+            var checked by mutableStateOf(false)
+            var compositions = 0
+            composeRule.mainClock.autoAdvance = false
+            composeRule.setContent {
+              SideEffect { compositions++ }
+              Box(Modifier.background(Color.Black)) {
+                VariableSymbolToggle(
+                  MaterialSymbols.Bookmark,
+                  materialSymbols,
+                  checked,
+                  { checked = it },
+                  48.dp,
+                  contentDescription = "Bookmark",
+                  modifier = Modifier.testTag("symbol"),
+                  on = mapOf(SymbolAxis.Fill to 1f, SymbolAxis.Weight to 700f),
+                  animationSpec = spec,
+                  color = Color.Red,
+                )
+              }
+            }
+            val toggle = composeRule.onNodeWithContentDescription("Bookmark")
+            toggle.assertIsOff()
+            val off = ink().first
+            toggle.performClick()
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.mainClock.advanceTimeByFrame()
+            toggle.assertIsOn()
+            val changed = compositions
+            composeRule.mainClock.advanceTimeBy(80)
+            val between = ink().first
+            composeRule.mainClock.advanceTimeBy(2000)
+            val on = ink().first
+            assertThat(compositions).isEqualTo(changed)
+            assertThat(between).isGreaterThan(off)
+            assertThat(on).isGreaterThan(between)
+          }
         }
 
         test("an attribute without a value is an error") {

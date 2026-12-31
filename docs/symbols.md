@@ -156,6 +156,39 @@ What does not work, and why:
   and end.
 - **Sliders and switches** (`tune`, `toggle_on`): the knob is joined to its track, or would have to slide along it.
 
+## Toggles
+
+![A bookmark, a heart, a star and a bell going on and off, each animated its own way](symbols/toggles.gif)
+
+```kotlin
+// Remote Compose: a tap flips it in the document, with no need of the app.
+val bookmarked = remember { MutableRemoteBoolean(false) }
+RemoteVariableSymbolToggle(MaterialSymbols.Bookmark, font, bookmarked, 48.rdp)
+
+RemoteVariableSymbolToggle(MaterialSymbols.Bookmark, font, bookmarked, 48.rdp,
+  on = mapOf(SymbolAxis.Fill to 1f, SymbolAxis.Weight to 600f),
+  animationSpec = remoteSpring(dampingRatio = 0.5f, stiffness = 400f))
+
+// Compose UI
+VariableSymbolToggle(MaterialSymbols.Bookmark, font, checked, { checked = it }, 48.dp, "Bookmark",
+  animationSpec = tween(300))
+```
+
+`on` is what changes, `Fill` unless you say otherwise: any axis, angle, level or heading. Off, each is at its value in
+`location`, or its default. In Remote Compose, `onToggle` can tell the app of a tap as well. Give `checked` a value that
+the app sets, such as a named boolean, and a tap only runs `onToggle`.
+
+| | Remote Compose | Compose UI |
+| --- | --- | --- |
+| Tween, with a length and easing | `remoteTween(300, RemoteEasing.Standard)` | `tween` |
+| Spring, with damping and stiffness | `remoteSpring` | `spring` |
+| Keyframes, repeats, a start delay | None | `keyframes`, `repeatable`, `delayMillis` |
+
+AndroidX's View player draws every easing. Its embedded Compose player (1.0.0-alpha24) has only `Linear`, `Standard`,
+`Accelerate`, `Decelerate` and springs: the others are linear there. An axis stops at its ends, so a spring does not
+show past a full `Fill`; it does in an angle, or in a weight below 700. For different animations of several attributes,
+animate each value yourself and give them to `RemoteVariableSymbol` or `VariableSymbol` in `axes`.
+
 ## Limits
 
 - Material Symbols swaps some glyphs near `FILL` 1 (`rclt`). It is not applied. For most icons the

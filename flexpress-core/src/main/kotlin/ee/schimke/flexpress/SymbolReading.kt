@@ -142,3 +142,19 @@ public fun SymbolOutline.timesOfDay(
     .mapNotNull { it.by as? SymbolTime }
     .distinct()
     .filter { it !in axes && it !in location }
+
+/**
+ * Where each of the attributes of [on] is when a toggle is off: at its value in [location], or else
+ * an axis' default in this font, or 0.
+ */
+@InternalFlexpressApi
+public fun SymbolFont.offValues(
+  on: Map<out SymbolAttribute, Float>,
+  location: Map<out SymbolAttribute, Float>,
+): Map<SymbolAttribute, Float> = on.mapValues { (attribute, _) ->
+  location[attribute]
+    ?: (attribute as? SymbolAxis)?.let { axis ->
+      requireNotNull(axes.find { it.tag == axis.tag }) { "the font has no axis $axis" }.defaultValue
+    }
+    ?: 0f
+}
