@@ -70,7 +70,8 @@ internal data class DocumentStats(
           as FloatArray)
         .size
 
-    private fun flatten(ops: List<Operation>): List<Operation> = ops.flatMap { op ->
+    /** [ops] and every operation inside them. */
+    fun flatten(ops: List<Operation>): List<Operation> = ops.flatMap { op ->
       listOf(op) + if (op is Container) flatten(op.list) else emptyList()
     }
   }

@@ -1,0 +1,62 @@
+<section class="hero">
+  <h1 class="unseen">Flexpress</h1>
+  {{demo:hero}}
+  <div class="pitch">
+    <p class="lead">Animate a variable font's weight, width, slant or roundness in Remote Compose and Compose UI, without loading the font again.</p>
+    <p>The word above is a Remote Compose document, {{size:hero}}, that holds the font's outlines as expressions of its axes. Drag across it, or use the sliders. The player never sees a font file.</p>
+  </div>
+</section>
+
+<section class="wide">
+  <h2>One document, every value</h2>
+  <p class="intro">A variable font is a set of outlines and the rules for moving between them. Flexpress reads both when the document is made, and writes the rules into it. Changing an axis is then arithmetic on some points, on every frame if you like, with no new typeface and no layout.</p>
+  <div class="split">
+    <div>{{demo:axes}}</div>
+    {{code:axes}}
+  </div>
+  <div class="grid">
+    <div>
+      {{demo:roundness}}
+      <h3>Roundness</h3>
+      <p>Google Sans Flex, by its <code>ROND</code> axis.</p>
+    </div>
+    <div>
+      {{demo:casual}}
+      <h3>Any axis the font has</h3>
+      <p>Recursive goes from formal to brush-like by <code>CASL</code>.</p>
+    </div>
+    <div>
+      {{demo:arabic}}
+      <h3>Shaped text</h3>
+      <p>Joined Arabic letters, right to left, with their vowel marks.</p>
+    </div>
+    <div>
+      {{demo:typed}}
+      <h3>Text that changes</h3>
+      <p>Type capitals and digits. This document has an outline for each character it may be given, and builds the line itself.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wide">
+  <h2>Icons too</h2>
+  <p class="intro">Material Symbols is a variable font as well. Badges, slashes and containers are cut from the icons' own shapes, so the gaps follow as the weight changes.</p>
+  <div class="split">
+    <div>{{demo:badges}}</div>
+    {{code:badges}}
+  </div>
+  <p><a class="more" href="symbols.html">More symbols: levels, clocks and toggles</a></p>
+</section>
+
+<section class="wide" id="start">
+  <h2>Get started</h2>
+  <p class="intro">Flexpress is on Maven Central. Use the first for Remote Compose, or the second for Compose UI.</p>
+<div class="code"><pre>implementation("ee.schimke.flexpress:flexpress-remote:{{version}}")
+implementation("ee.schimke.flexpress:flexpress-compose:{{version}}")</pre></div>
+  <div class="links">
+    <a href="remote-compose.html"><strong>Remote Compose</strong> How the font's model becomes a document, and what it costs</a>
+    <a href="compose-ui.html"><strong>Compose UI</strong> Axes read as the text is drawn, with no recomposition</a>
+    <a href="build-time.html"><strong>Build-time outlines</strong> Leave the font out of the app altogether</a>
+    <a href="overview.html"><strong>Limitations</strong> What it gives up against platform text</a>
+  </div>
+</section>

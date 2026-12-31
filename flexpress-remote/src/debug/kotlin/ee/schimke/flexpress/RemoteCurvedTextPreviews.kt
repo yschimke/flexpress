@@ -19,7 +19,9 @@ package ee.schimke.flexpress
 import android.annotation.SuppressLint
 import android.icu.text.DecimalFormat
 import androidx.compose.foundation.layout.size
+import androidx.compose.remote.creation.compose.layout.RemoteComposable
 import androidx.compose.remote.creation.compose.layout.RemoteTime
+import androidx.compose.remote.creation.compose.state.RemoteDp
 import androidx.compose.remote.creation.compose.state.RemoteFloat
 import androidx.compose.remote.creation.compose.state.RemoteString
 import androidx.compose.remote.creation.compose.state.cos
@@ -67,9 +69,31 @@ private fun clockText(seconds: RemoteFloat): RemoteString {
  * four-second loop passes 10:00:00. The text is a `RemoteString` the document builds from its own
  * time; the figures are tabular, and the new leading 1 grows in as the hour gains a digit.
  */
+@SuppressLint("RestrictedApi")
+@Composable
+@RemoteComposable
+internal fun CurvedClock(
+  font: VariableFont,
+  fontSize: RemoteDp = 20.rdp,
+  radius: RemoteDp = 78.rdp,
+) {
+  val seconds = RemoteTime().ContinuousSec() % 4f * 2.5f + (9 * 3600 + 59 * 60 + 55).toFloat()
+  val axes = mapOf("wght" to sweep(400f, 800f, 4f))
+  val glyphs = rememberVariableFontGlyphs(font, "0123456789:", axes)
+  RemoteVariableFontCurvedText(
+    text = clockText(seconds),
+    maxLength = 8,
+    glyphs = glyphs,
+    fontSize = fontSize,
+    radius = radius,
+    tabularFigures = true,
+    growLeadingGlyph = true,
+    color = Color.White.rc,
+  )
+}
+
 @Preview(backgroundColor = 0xff000000, showBackground = true, widthDp = 192, heightDp = 192)
 @AnimatedPreview(durationMs = 4000, frameIntervalMs = 100, showCurves = false)
-@SuppressLint("RestrictedApi")
 @Composable
 fun RemoteCurvedClockAnimatedPreview() {
   val context = LocalContext.current
@@ -79,19 +103,7 @@ fun RemoteCurvedClockAnimatedPreview() {
     documentWidth = 192,
     documentHeight = 192,
   ) {
-    val seconds = RemoteTime().ContinuousSec() % 4f * 2.5f + (9 * 3600 + 59 * 60 + 55).toFloat()
-    val axes = mapOf("wght" to sweep(400f, 800f, 4f))
-    val glyphs = rememberVariableFontGlyphs(font, "0123456789:", axes)
-    RemoteVariableFontCurvedText(
-      text = clockText(seconds),
-      maxLength = 8,
-      glyphs = glyphs,
-      fontSize = 20.rdp,
-      radius = 78.rdp,
-      tabularFigures = true,
-      growLeadingGlyph = true,
-      color = Color.White.rc,
-    )
+    CurvedClock(font)
   }
 }
 
@@ -126,11 +138,10 @@ private fun RemoteEffectPreview(
   }
 }
 
-@Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 90)
-@AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
 @SuppressLint("RestrictedApi")
 @Composable
-fun RemoteEffectBaselineWaveAnimatedPreview() = RemoteEffectPreview { font ->
+@RemoteComposable
+internal fun BaselineWaveEffect(font: VariableFont) {
   val glyphs =
     rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to sweep(300f, 900f, 2f)))
   RemoteVariableFontBaselineWaveText(
@@ -146,9 +157,15 @@ fun RemoteEffectBaselineWaveAnimatedPreview() = RemoteEffectPreview { font ->
 
 @Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 90)
 @AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun RemoteEffectBaselineWaveAnimatedPreview() = RemoteEffectPreview { font ->
+  BaselineWaveEffect(font)
+}
+
 @SuppressLint("RestrictedApi")
 @Composable
-fun RemoteEffectWaveWarpAnimatedPreview() = RemoteEffectPreview { font ->
+@RemoteComposable
+internal fun WaveWarpEffect(font: VariableFont) {
   val glyphs = rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to 800f.rf))
   RemoteVariableFontWaveWarpText(
     minutesSeconds(),
@@ -162,9 +179,13 @@ fun RemoteEffectWaveWarpAnimatedPreview() = RemoteEffectPreview { font ->
 
 @Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 90)
 @AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun RemoteEffectWaveWarpAnimatedPreview() = RemoteEffectPreview { font -> WaveWarpEffect(font) }
+
 @SuppressLint("RestrictedApi")
 @Composable
-fun RemoteEffectRangeWaveAnimatedPreview() = RemoteEffectPreview { font ->
+@RemoteComposable
+internal fun RangeWaveEffect(font: VariableFont) {
   RemoteVariableFontRangeWaveText(
     minutesSeconds(),
     CLOCK_CHARACTERS,
@@ -178,28 +199,36 @@ fun RemoteEffectRangeWaveAnimatedPreview() = RemoteEffectPreview { font ->
   )
 }
 
-@Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 100)
-@AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
-@SuppressLint("RestrictedApi")
-@Composable
-fun RemoteEffectKineticCascadeAnimatedPreview() =
-  RemoteEffectPreview(heightDp = 100) { font ->
-    RemoteVariableFontKineticCascadeText(
-      minutesSeconds(),
-      CLOCK_CHARACTERS,
-      5,
-      font,
-      progress = loopSeconds(2f) / 2f,
-      fontSize = 34.rdp,
-      color = Color(0xFFFFD166),
-    )
-  }
-
 @Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 90)
 @AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun RemoteEffectRangeWaveAnimatedPreview() = RemoteEffectPreview { font -> RangeWaveEffect(font) }
+
 @SuppressLint("RestrictedApi")
 @Composable
-fun RemoteEffectWigglyAnimatedPreview() = RemoteEffectPreview { font ->
+@RemoteComposable
+internal fun KineticCascadeEffect(font: VariableFont) {
+  RemoteVariableFontKineticCascadeText(
+    minutesSeconds(),
+    CLOCK_CHARACTERS,
+    5,
+    font,
+    progress = loopSeconds(2f) / 2f,
+    fontSize = 34.rdp,
+    color = Color(0xFFFFD166),
+  )
+}
+
+@Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 100)
+@AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun RemoteEffectKineticCascadeAnimatedPreview() =
+  RemoteEffectPreview(heightDp = 100) { font -> KineticCascadeEffect(font) }
+
+@SuppressLint("RestrictedApi")
+@Composable
+@RemoteComposable
+internal fun WigglyEffect(font: VariableFont) {
   RemoteVariableFontWigglyText(
     minutesSeconds(),
     CLOCK_CHARACTERS,
@@ -215,9 +244,13 @@ fun RemoteEffectWigglyAnimatedPreview() = RemoteEffectPreview { font ->
 
 @Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 90)
 @AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun RemoteEffectWigglyAnimatedPreview() = RemoteEffectPreview { font -> WigglyEffect(font) }
+
 @SuppressLint("RestrictedApi")
 @Composable
-fun RemoteEffectTrimPathAnimatedPreview() = RemoteEffectPreview { font ->
+@RemoteComposable
+internal fun TrimPathEffect(font: VariableFont) {
   val glyphs = rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to 700f.rf))
   RemoteVariableFontTrimPathText(
     minutesSeconds(),
@@ -230,36 +263,48 @@ fun RemoteEffectTrimPathAnimatedPreview() = RemoteEffectPreview { font ->
   )
 }
 
-@Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 100)
-@AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
-@SuppressLint("RestrictedApi")
-@Composable
-fun RemoteEffectEchoAnimatedPreview() =
-  RemoteEffectPreview(heightDp = 100) { font ->
-    // Each echo's weight lags the foreground's sweep by a fifth of a second more.
-    val lags =
-      (0..4).map { lag ->
-        val t = (RemoteTime().ContinuousSec() - lag * 0.2f) % 2f
-        val weight = (cos(t * 3.1416f) * -0.5f + 0.5f) * 600f + 300f
-        rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to weight))
-      }
-    RemoteVariableFontEchoText(minutesSeconds(), 5, lags, 34.rdp)
-  }
-
 @Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 90)
 @AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun RemoteEffectTrimPathAnimatedPreview() = RemoteEffectPreview { font -> TrimPathEffect(font) }
+
 @SuppressLint("RestrictedApi")
 @Composable
-fun RemoteEffectGlitchAnimatedPreview() = RemoteEffectPreview { font ->
+@RemoteComposable
+internal fun EchoEffect(font: VariableFont) {
+  // Each echo's weight lags the foreground's sweep by a fifth of a second more.
+  val lags =
+    (0..4).map { lag ->
+      val t = (RemoteTime().ContinuousSec() - lag * 0.2f) % 2f
+      val weight = (cos(t * 3.1416f) * -0.5f + 0.5f) * 600f + 300f
+      rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to weight))
+    }
+  RemoteVariableFontEchoText(minutesSeconds(), 5, lags, 34.rdp)
+}
+
+@Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 100)
+@AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun RemoteEffectEchoAnimatedPreview() =
+  RemoteEffectPreview(heightDp = 100) { font -> EchoEffect(font) }
+
+@SuppressLint("RestrictedApi")
+@Composable
+@RemoteComposable
+internal fun GlitchEffect(font: VariableFont) {
   val glyphs = rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to 800f.rf))
   RemoteVariableFontGlitchText(minutesSeconds(), 5, glyphs, 40.rdp, time = loopSeconds(2f))
 }
 
 @Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 90)
 @AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun RemoteEffectGlitchAnimatedPreview() = RemoteEffectPreview { font -> GlitchEffect(font) }
+
 @SuppressLint("RestrictedApi")
 @Composable
-fun RemoteEffectShimmerAnimatedPreview() = RemoteEffectPreview { font ->
+@RemoteComposable
+internal fun ShimmerEffect(font: VariableFont) {
   val glyphs = rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to 900f.rf))
   RemoteVariableFontShimmerText(
     minutesSeconds(),
@@ -270,65 +315,82 @@ fun RemoteEffectShimmerAnimatedPreview() = RemoteEffectPreview { font ->
   )
 }
 
-@Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 100)
+@Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 90)
 @AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun RemoteEffectShimmerAnimatedPreview() = RemoteEffectPreview { font -> ShimmerEffect(font) }
+
 @SuppressLint("RestrictedApi")
 @Composable
+@RemoteComposable
+internal fun NeonEffect(font: VariableFont) {
+  val glyphs =
+    rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to sweep(350f, 850f, 2f)))
+  RemoteVariableFontNeonText(minutesSeconds(), 5, glyphs, 38.rdp)
+}
+
+@Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 100)
+@AnimatedPreview(durationMs = 2000, frameIntervalMs = 100, showCurves = false)
+@Composable
 fun RemoteEffectNeonAnimatedPreview() =
-  RemoteEffectPreview(heightDp = 100) { font ->
-    val glyphs =
-      rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to sweep(350f, 850f, 2f)))
-    RemoteVariableFontNeonText(minutesSeconds(), 5, glyphs, 38.rdp)
-  }
+  RemoteEffectPreview(heightDp = 100) { font -> NeonEffect(font) }
+
+@SuppressLint("RestrictedApi")
+@Composable
+@RemoteComposable
+internal fun EmbossEffect(font: VariableFont) {
+  val glyphs =
+    rememberVariableFontGlyphs(
+      font,
+      CLOCK_CHARACTERS,
+      mapOf("wght" to 800f.rf, "wdth" to 115f.rf),
+    )
+  RemoteVariableFontEmbossText(
+    minutesSeconds(),
+    5,
+    glyphs,
+    46.rdp,
+    lightAngleDegrees = loopSeconds(4f) * 90f - 180f,
+    depth = 2.dp,
+    elevation = 3.dp,
+  )
+}
 
 @Preview(backgroundColor = 0xff3a4048, showBackground = true, widthDp = 260, heightDp = 100)
 @AnimatedPreview(durationMs = 4000, frameIntervalMs = 200, showCurves = false)
-@SuppressLint("RestrictedApi")
 @Composable
 fun RemoteEffectEmbossAnimatedPreview() =
-  RemoteEffectPreview(heightDp = 100) { font ->
-    val glyphs =
-      rememberVariableFontGlyphs(
-        font,
-        CLOCK_CHARACTERS,
-        mapOf("wght" to 800f.rf, "wdth" to 115f.rf),
-      )
-    RemoteVariableFontEmbossText(
-      minutesSeconds(),
-      5,
-      glyphs,
-      46.rdp,
-      lightAngleDegrees = loopSeconds(4f) * 90f - 180f,
-      depth = 2.dp,
-      elevation = 3.dp,
+  RemoteEffectPreview(heightDp = 100) { font -> EmbossEffect(font) }
+
+@SuppressLint("RestrictedApi")
+@Composable
+@RemoteComposable
+internal fun PathWarpEffect(font: VariableFont) {
+  val glyphs =
+    rememberVariableFontGlyphs(
+      font,
+      CLOCK_CHARACTERS,
+      mapOf("wght" to 800f.rf, "wdth" to 120f.rf),
     )
+  val path = remember {
+    androidx.compose.ui.graphics.Path().apply {
+      moveTo(0f, 60f)
+      cubicTo(70f, -20f, 150f, 140f, 260f, 40f)
+    }
   }
+  RemoteVariableFontPathWarpText(
+    minutesSeconds(),
+    5,
+    glyphs,
+    34.rdp,
+    path,
+    offset = loopSeconds(3f) / 3f * 0.5f,
+    color = Color(0xFFB5179E),
+  )
+}
 
 @Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 300, heightDp = 140)
 @AnimatedPreview(durationMs = 3000, frameIntervalMs = 100, showCurves = false)
-@SuppressLint("RestrictedApi")
 @Composable
 fun RemoteEffectPathWarpAnimatedPreview() =
-  RemoteEffectPreview(widthDp = 300, heightDp = 140) { font ->
-    val glyphs =
-      rememberVariableFontGlyphs(
-        font,
-        CLOCK_CHARACTERS,
-        mapOf("wght" to 800f.rf, "wdth" to 120f.rf),
-      )
-    val path = remember {
-      androidx.compose.ui.graphics.Path().apply {
-        moveTo(0f, 60f)
-        cubicTo(70f, -20f, 150f, 140f, 260f, 40f)
-      }
-    }
-    RemoteVariableFontPathWarpText(
-      minutesSeconds(),
-      5,
-      glyphs,
-      34.rdp,
-      path,
-      offset = loopSeconds(3f) / 3f * 0.5f,
-      color = Color(0xFFB5179E),
-    )
-  }
+  RemoteEffectPreview(widthDp = 300, heightDp = 140) { font -> PathWarpEffect(font) }

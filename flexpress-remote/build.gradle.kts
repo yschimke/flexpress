@@ -27,6 +27,14 @@ android {
   testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
+// SiteDemosTest writes the documents that the web site plays; see site/README.md.
+tasks
+  .withType<Test>()
+  .matching { it.name == "testDebugUnitTest" }
+  .configureEach {
+    outputs.dir(layout.buildDirectory.dir("site-demos")).withPropertyName("siteDemos")
+  }
+
 // The test fonts, shared with the other modules, as debug resources for the previews.
 androidComponents {
   onVariants(selector().withBuildType("debug")) { variant ->
