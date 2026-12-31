@@ -65,6 +65,7 @@ Auto-generated from `main`. Browse inline or compare against PR branches.
 | `RemoteEffectWaveWarpAnimatedPreview` | <img src="https://raw.githubusercontent.com/yschimke/flexpress/compose-preview/main/renders/flexpress-remote/RemoteEffectWaveWarpAnimatedPreview-c56df3a7.gif" width="150" /> |
 | `RemoteEffectWigglyAnimatedPreview` | <img src="https://raw.githubusercontent.com/yschimke/flexpress/compose-preview/main/renders/flexpress-remote/RemoteEffectWigglyAnimatedPreview-762720bc.gif" width="150" /> |
 | `RemoteSymbolReadingsPreview` | <img src="https://raw.githubusercontent.com/yschimke/flexpress/compose-preview/main/renders/flexpress-remote/RemoteSymbolReadingsPreview-bb43e976.gif" width="150" /> |
+| `RemoteSymbolTogglesPreview` | <img src="https://raw.githubusercontent.com/yschimke/flexpress/compose-preview/main/renders/flexpress-remote/RemoteSymbolTogglesPreview-5d911167.gif" width="150" /> |
 | `RemoteSymbolsPreview` | <img src="https://raw.githubusercontent.com/yschimke/flexpress/compose-preview/main/renders/flexpress-remote/RemoteSymbolsPreview-3cf9aafe.gif" width="150" /> |
 | `HelloRoundness0Preview` | <img src="https://raw.githubusercontent.com/yschimke/flexpress/compose-preview/main/renders/flexpress-remote/HelloRoundness0Preview-b38da3bf.png" width="150" /> |
 | `HelloRoundness100Preview` | <img src="https://raw.githubusercontent.com/yschimke/flexpress/compose-preview/main/renders/flexpress-remote/HelloRoundness100Preview-f0616a07.png" width="150" /> |

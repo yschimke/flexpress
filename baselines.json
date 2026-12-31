@@ -431,6 +431,14 @@
     "sha256": "0666bf767f3590b5b09ec939e35c9d4916b7cdc310752e989950bb09777e227a",
     "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/RemoteSymbolPreviews.kt"
   },
+  "flexpress-remote/ee.schimke.flexpress.RemoteSymbolPreviewsKt.RemoteSymbolTogglesPreview": {
+    "captureLabel": "",
+    "functionName": "RemoteSymbolTogglesPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "RemoteSymbolTogglesPreview-5d911167.gif",
+    "sha256": "138c8d6ffbf92a6685850b172f05e3caa81c8268dfdb6f71665bf1b90647d84d",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/RemoteSymbolPreviews.kt"
+  },
   "flexpress-remote/ee.schimke.flexpress.RemoteSymbolPreviewsKt.RemoteSymbolsPreview": {
     "captureLabel": "",
     "functionName": "RemoteSymbolsPreview",
