@@ -207,6 +207,14 @@
     "sha256": "352f92a4dc7b617faf158cfd126e6c45ca995fd11f8aa687d336f53876315003",
     "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/compose/VariableSymbolPreviews.kt"
   },
+  "flexpress-compose/ee.schimke.flexpress.compose.VariableSymbolPreviewsKt.SymbolReadingsPreview": {
+    "captureLabel": "",
+    "functionName": "SymbolReadingsPreview",
+    "module": "flexpress-compose",
+    "renderBasename": "SymbolReadingsPreview-61e97890.png",
+    "sha256": "f00d9f16c3cc44a05c60ec428776b844a446d8fc1645623058994b445e0c6b5f",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/compose/VariableSymbolPreviews.kt"
+  },
   "flexpress-compose/ee.schimke.flexpress.compose.WearCurvedTextComparisonPreviewsKt.CompareCurvedFlexpressPreview": {
     "captureLabel": "",
     "functionName": "CompareCurvedFlexpressPreview",
@@ -414,6 +422,14 @@
     "renderBasename": "RemoteEffectWigglyAnimatedPreview-762720bc.gif",
     "sha256": "a8ad3c3a98632e2e6710316127fe837584c9a7e3fb3b59eb2452e36df10c8549",
     "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/RemoteCurvedTextPreviews.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.RemoteSymbolPreviewsKt.RemoteSymbolReadingsPreview": {
+    "captureLabel": "",
+    "functionName": "RemoteSymbolReadingsPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "RemoteSymbolReadingsPreview-bb43e976.gif",
+    "sha256": "0666bf767f3590b5b09ec939e35c9d4916b7cdc310752e989950bb09777e227a",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/RemoteSymbolPreviews.kt"
   },
   "flexpress-remote/ee.schimke.flexpress.RemoteSymbolPreviewsKt.RemoteSymbolsPreview": {
     "captureLabel": "",
