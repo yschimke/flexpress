@@ -204,7 +204,7 @@
     "functionName": "SymbolCompositionsPreview",
     "module": "flexpress-compose",
     "renderBasename": "SymbolCompositionsPreview-cb43d3c3.png",
-    "sha256": "271beb9fb9ac214a12d54b45934b98d309f8b563ce593e5cb118b17f674939f5",
+    "sha256": "352f92a4dc7b617faf158cfd126e6c45ca995fd11f8aa687d336f53876315003",
     "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/compose/VariableSymbolPreviews.kt"
   },
   "flexpress-compose/ee.schimke.flexpress.compose.WearCurvedTextComparisonPreviewsKt.CompareCurvedFlexpressPreview": {
@@ -420,7 +420,7 @@
     "functionName": "RemoteSymbolsPreview",
     "module": "flexpress-remote",
     "renderBasename": "RemoteSymbolsPreview-3cf9aafe.gif",
-    "sha256": "96d647b1aa257ab0aed033bcdf669c44c34e0ff72026898fedd2fb64eb835ad4",
+    "sha256": "e41fc583c34c2ee2c07daaaf6555c1873e7c0c5eb18579839be2d428d83a25a8",
     "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/RemoteSymbolPreviews.kt"
   },
   "flexpress-remote/ee.schimke.flexpress.VariableFontPreviewsKt.HelloRoundness0Preview": {
