@@ -43,6 +43,26 @@ public data class SymbolAngle(public val name: String) : SymbolAttribute
 
 /**
  * A time a clock is [showing][Symbol.showingTime], in hours: 13.5 is half past one. The [name]
- * tells it from the symbol's other times.
+ * tells it from the symbol's other times. Drawn without a value, it is the time of day.
  */
 public data class SymbolTime(public val name: String = "time") : SymbolAttribute
+
+/**
+ * A reading a symbol is [showing][Symbol.showingLevel], such as a battery's charge: empty at the
+ * start of [range] or below, and full at its end or above. The range is in whatever units the
+ * reading has, such as `0f..100f` for a percentage. The [name] tells it from the symbol's others.
+ */
+public data class SymbolLevel(
+  public val range: ClosedFloatingPointRange<Float> = 0f..1f,
+  public val name: String = "level",
+) : SymbolAttribute {
+  init {
+    require(range.start < range.endInclusive) { "$range is empty" }
+  }
+}
+
+/**
+ * The way a symbol is [pointing][Symbol.showingHeading], in degrees clockwise from the top. The
+ * [name] tells it from the symbol's other headings.
+ */
+public data class SymbolHeading(public val name: String = "heading") : SymbolAttribute

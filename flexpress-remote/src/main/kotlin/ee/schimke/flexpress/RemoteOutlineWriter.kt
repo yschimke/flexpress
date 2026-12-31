@@ -118,6 +118,11 @@ internal class RemoteOutlineWriter(
     }
   }
 
+  /** Clips to what [cut] leaves. */
+  fun clip(cut: SymbolCut) {
+    if (cut.keeps) scope.remoteCanvas.clipPath(path(cut.outline)) else clipOutside(cut)
+  }
+
   /**
    * Clips to everything outside [cut].
    *
@@ -125,7 +130,7 @@ internal class RemoteOutlineWriter(
    * surrounding rectangle that winds against the outline, which leaves zero where the outline is
    * filled. An icon can wind either way inside (see [SymbolCut]), and then takes a clip for each.
    */
-  fun clipOutside(cut: SymbolCut) {
+  private fun clipOutside(cut: SymbolCut) {
     val outline = cut.outline
     val coordinates = coordinates(outline)
     val near = -outline.unitsPerEm * 2f

@@ -73,16 +73,19 @@ internal class RemoteSymbolTestContent :
         var stats by mutableStateOf<DocumentStats?>(null)
 
         @Composable
-        fun Player(symbol: Symbol, location: Map<SymbolAttribute, Float>) {
+        fun Player(symbol: Symbol, location: Map<SymbolAttribute, Float>, colored: Boolean) {
+          // The canvas it is compared with draws everything white, unless told otherwise.
+          val colors = { layer: SymbolLayer -> layer.shade(colored).let { Color(it, it, it) }.rc }
           val initial = values.toMap()
           val doc = rememberRemoteDocument {
             RemoteVariableSymbol(
               symbol,
               materialSymbols,
-              initial.mapValues { (tag, v) -> rememberNamedRemoteFloat("axis.$tag", v.rf) },
               SIZE.dp.asRdp(),
+              axes = initial.mapValues { (tag, v) -> rememberNamedRemoteFloat("axis.$tag", v.rf) },
               color = Color.White.rc,
               location = location,
+              colors = colors,
             )
           }
           Box(Modifier.size(SIZE.dp).testTag("view")) {
@@ -105,10 +108,11 @@ internal class RemoteSymbolTestContent :
               RemoteVariableSymbol(
                 symbol,
                 materialSymbols,
-                current.mapValues { (_, v) -> v.rf * 1f },
                 SIZE.dp.asRdp(),
+                axes = current.mapValues { (_, v) -> v.rf * 1f },
                 color = Color.White.rc,
                 location = location,
+                colors = colors,
               )
             }
             Box(Modifier.size(SIZE.dp).testTag("embedded")) {
@@ -121,11 +125,12 @@ internal class RemoteSymbolTestContent :
           symbol: Symbol,
           places: List<Map<out SymbolAttribute, Float>>,
           location: Map<SymbolAttribute, Float> = emptyMap(),
+          colored: Boolean = false,
         ) {
           RemoteComposePlayerFlags.isEmbeddedPlayerEnabled = true
           values.putAll(places.first())
           composeRule.setContent {
-            Row(Modifier.background(Color.Black)) { Player(symbol, location) }
+            Row(Modifier.background(Color.Black)) { Player(symbol, location, colored) }
           }
           val density = composeRule.activity.resources.displayMetrics.density
           val outline =
@@ -141,6 +146,7 @@ internal class RemoteSymbolTestContent :
                   putAll(place)
                 },
                 (SIZE * density).roundToInt(),
+                colored,
               )
             for ((player, bitmap) in drawn) {
               val off = difference(bitmap, expected)
@@ -250,6 +256,76 @@ internal class RemoteSymbolTestContent :
           check(MaterialSymbols.Schedule.showingTime(time), listOf(emptyMap()), mapOf(time to 8.3f))
         }
 
+        // Filled in lines, in arcs, round and by lighting up, then a needle.
+        for ((icon, direction) in
+          listOf(
+            MaterialSymbols.HumidityLow to null,
+            MaterialSymbols.BatteryAndroid0 to null,
+            MaterialSymbols.SignalWifi0Bar to null,
+            MaterialSymbols.Circle to LevelDirection.Around,
+            MaterialSymbols.VolumeUp to null,
+            MaterialSymbols.Speed to null,
+          )) {
+          test("$icon at several levels") {
+            check(
+              icon.showingLevel(level, direction).badge(MaterialSymbols.Bolt),
+              listOf(-5f, 30f, 65f, 100f).map { mapOf(level to it) },
+              colored = true,
+            )
+          }
+        }
+
+        test("a fixed level in a badge, with weight moving") {
+          check(
+            MaterialSymbols.Home.badge(MaterialSymbols.HumidityLow.showingLevel(level)),
+            listOf(mapOf(SymbolAxis.Weight to 200f), mapOf(SymbolAxis.Weight to 700f)),
+            location = mapOf(level to 60f),
+          )
+        }
+
+        test("a heading") {
+          check(
+            MaterialSymbols.NearMe.showingHeading(),
+            listOf(0f, 200f).map { mapOf(SymbolHeading() to it) },
+          )
+        }
+
+        test("a clock without a time follows the player's") {
+          RemoteComposePlayerFlags.isEmbeddedPlayerEnabled = true
+          composeRule.setContent {
+            Row(Modifier.background(Color.Black)) {
+              val doc =
+                rememberRemoteDocument(clock = PreviewClock()) {
+                  RemoteVariableSymbol(
+                    MaterialSymbols.Schedule.showingTime(),
+                    materialSymbols,
+                    SIZE.dp.asRdp(),
+                    color = Color.White.rc,
+                  )
+                }
+              Box(Modifier.size(SIZE.dp).testTag("view")) {
+                doc.value?.let { RemoteDocumentPlayer(it, SIZE, SIZE, Modifier.size(SIZE.dp)) }
+              }
+              Box(Modifier.size(SIZE.dp).testTag("embedded")) {
+                doc.value?.let { RcPlayer(it, Modifier.size(SIZE.dp)) }
+              }
+            }
+          }
+          val size = SIZE * composeRule.activity.resources.displayMetrics.density
+          val outline =
+            materialSymbols.outline(
+              MaterialSymbols.Schedule.showingTime(),
+              emptyList(),
+              pixelSize = size,
+            )
+          // The preview clock is at ten past ten.
+          val expected =
+            reference(outline, mapOf(SymbolTime() to 10 + 10 / 60f), size.roundToInt(), false)
+          for ((player, bitmap) in settled()) {
+            assertWithMessage("$player player").that(difference(bitmap, expected)).isLessThan(0.02f)
+          }
+        }
+
         test("a fixed angle") {
           check(
             MaterialSymbols.Settings.turning(SymbolAngle("a")),
@@ -265,27 +341,38 @@ private fun reference(
   outline: SymbolOutline,
   values: Map<SymbolAttribute, Float>,
   size: Int,
+  colored: Boolean,
 ): Bitmap {
   val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
   val canvas = Canvas(bitmap)
   canvas.drawColor(android.graphics.Color.BLACK)
-  val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+  val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   val em = outline.layers.first().outline.unitsPerEm.toFloat()
   canvas.scale(size / em, -size / em)
   canvas.translate(0f, -em)
-  fun turn(turns: List<SymbolTurn>, direction: Float) {
-    for (t in if (direction > 0) turns.asReversed() else turns) {
-      canvas.rotate(t.degrees(values[t.by] ?: 0f) * direction, t.pivotX, t.pivotY)
+  fun move(moves: List<SymbolMove>, back: Boolean) {
+    for (m in if (back) moves.asReversed() else moves) {
+      val amount = m.amount(values[m.by] ?: 0f)
+      val sign = if (back) -1 else 1
+      when (m.motion) {
+        SymbolMotion.Turn -> canvas.rotate(-amount * sign, m.x, m.y)
+        SymbolMotion.Slide -> canvas.translate(m.x * amount * sign, m.y * amount * sign)
+        SymbolMotion.Grow ->
+          (if (back) 1 / amount else amount).let { canvas.scale(it, it, m.x, m.y) }
+      }
     }
   }
   for (layer in outline.layers) {
     canvas.save()
     for (cut in layer.cuts) {
-      turn(cut.turns, -1f)
-      canvas.clipOutPath(cut.outline.androidPath(values))
-      turn(cut.turns, 1f)
+      move(cut.moves, back = false)
+      val path = cut.outline.androidPath(values)
+      if (cut.keeps) canvas.clipPath(path) else canvas.clipOutPath(path)
+      move(cut.moves, back = true)
     }
-    turn(layer.turns, -1f)
+    move(layer.moves, back = false)
+    paint.color =
+      (layer.shade(colored) * 255).roundToInt().let { android.graphics.Color.rgb(it, it, it) }
     canvas.drawPath(layer.outline.androidPath(values), paint)
     canvas.restore()
   }
@@ -323,5 +410,15 @@ private fun difference(a: Bitmap, b: Bitmap): Float {
   return off.toFloat() / ink
 }
 
+private fun SymbolLayer.shade(colored: Boolean): Float =
+  if (!colored) 1f
+  else
+    when (role) {
+      SymbolRole.Track -> 0.2f
+      SymbolRole.Level -> 0.6f
+      else -> 1f
+    }
+
 private const val SIZE = 48
+private val level = SymbolLevel(0f..100f)
 private val time = SymbolTime()

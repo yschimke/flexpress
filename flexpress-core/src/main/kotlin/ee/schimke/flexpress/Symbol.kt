@@ -38,6 +38,24 @@ public enum class SymbolRole {
   Inset,
   Badge,
   Slash,
+  /** As much of a symbol as its [level][Symbol.showingLevel] reaches. */
+  Level,
+  /**
+   * What is lit up as a [level][Symbol.showingLevel] rises, all of it: drawn faded, under [Level].
+   */
+  Track,
+}
+
+/** The way a [level][Symbol.showingLevel] rises. Left and right are the same in every language. */
+public enum class LevelDirection {
+  Up,
+  Down,
+  Left,
+  Right,
+  /** In arcs, from the bottom of a fan such as Wi-Fi's or the source of any other waves. */
+  Outward,
+  /** Clockwise from the top. */
+  Around,
 }
 
 /**
@@ -111,9 +129,49 @@ public class Symbol private constructor(internal val node: SymbolNode) {
    *
    * The icon must have a [SymbolPart.hand] of each kind among [SymbolFont.parts], as `schedule` and
    * `alarm` do.
+   *
+   * Where it is drawn without a value for [time], it follows the time of day.
    */
   public fun showingTime(time: SymbolTime = SymbolTime()): Symbol =
     Symbol(SymbolNode.Telling(node, time))
+
+  /**
+   * This, which must be a single icon, showing [level], animated or fixed as an axis is:
+   * - An icon with an opening, such as `battery_android_0`, `humidity_low` or `star`, fills up.
+   * - One made of bars or waves, such as `wifi`, `signal_cellular_alt` or `volume_up`, lights up,
+   *   over a faded [SymbolRole.Track].
+   * - A dial with a needle, such as `speed`, turns its needle.
+   *
+   * Where the font has an icon for each level, start from the empty one. It is meant for outlined
+   * icons: one that is filled already has no opening left to fill.
+   *
+   * @param direction The way it rises, or null for what suits the icon. A needle has only one way.
+   */
+  public fun showingLevel(
+    level: SymbolLevel = SymbolLevel(),
+    direction: LevelDirection? = null,
+  ): Symbol {
+    require(node is SymbolNode.Glyph) { "only a single icon can show a level, not $node" }
+    return Symbol(SymbolNode.Levelled(node, level, direction))
+  }
+
+  /** [showingLevel] for a reading from the start to the end of [range]. */
+  public fun showingLevel(
+    range: ClosedFloatingPointRange<Float>,
+    direction: LevelDirection? = null,
+  ): Symbol = showingLevel(SymbolLevel(range), direction)
+
+  /**
+   * This, which must be a single icon, turned to point to [heading], animated or fixed as an axis
+   * is. The way Material's arrows and its compass, `explore`, point as drawn is allowed for; any
+   * other icon is taken to point up. In `explore` and `assistant_navigation` only the needle turns.
+   *
+   * To show where north is on a device that faces `h` degrees, point to `-h`.
+   */
+  public fun showingHeading(heading: SymbolHeading = SymbolHeading()): Symbol {
+    require(node is SymbolNode.Glyph) { "only a single icon can show a heading, not $node" }
+    return Symbol(SymbolNode.Headed(node, heading))
+  }
 
   override fun equals(other: Any?): Boolean = other is Symbol && other.node == node
 
@@ -123,7 +181,17 @@ public class Symbol private constructor(internal val node: SymbolNode) {
 }
 
 internal sealed interface SymbolNode {
-  data class Glyph(val name: String) : SymbolNode
+  /** What this is composed of. */
+  val children: List<SymbolNode>
+
+  /** The angle, time, level or heading this adds. */
+  val reading: SymbolAttribute?
+    get() = null
+
+  data class Glyph(val name: String) : SymbolNode {
+    override val children
+      get() = emptyList<SymbolNode>()
+  }
 
   data class Badged(
     val base: SymbolNode,
@@ -132,9 +200,15 @@ internal sealed interface SymbolNode {
     val size: BadgeSize,
     val x: Float,
     val y: Float,
-  ) : SymbolNode
+  ) : SymbolNode {
+    override val children
+      get() = listOf(base, badge)
+  }
 
-  data class Parted(val base: SymbolNode) : SymbolNode
+  data class Parted(val base: SymbolNode) : SymbolNode {
+    override val children
+      get() = listOf(base)
+  }
 
   data class Turned(
     val base: SymbolNode,
@@ -142,13 +216,51 @@ internal sealed interface SymbolNode {
     val part: Int?,
     val pivotX: Float?,
     val pivotY: Float?,
-  ) : SymbolNode
+  ) : SymbolNode {
+    override val children
+      get() = listOf(base)
 
-  data class Telling(val base: SymbolNode, val time: SymbolTime) : SymbolNode
+    override val reading
+      get() = angle
+  }
 
-  data class Slashed(val base: SymbolNode) : SymbolNode
+  data class Telling(val base: SymbolNode, val time: SymbolTime) : SymbolNode {
+    override val children
+      get() = listOf(base)
 
-  data class Contained(val container: SymbolNode, val content: SymbolNode) : SymbolNode
+    override val reading
+      get() = time
+  }
+
+  data class Levelled(
+    val base: Glyph,
+    val level: SymbolLevel,
+    val direction: LevelDirection?,
+  ) : SymbolNode {
+    override val children
+      get() = listOf(base)
+
+    override val reading
+      get() = level
+  }
+
+  data class Headed(val base: Glyph, val heading: SymbolHeading) : SymbolNode {
+    override val children
+      get() = listOf(base)
+
+    override val reading
+      get() = heading
+  }
+
+  data class Slashed(val base: SymbolNode) : SymbolNode {
+    override val children
+      get() = listOf(base)
+  }
+
+  data class Contained(val container: SymbolNode, val content: SymbolNode) : SymbolNode {
+    override val children
+      get() = listOf(container, content)
+  }
 
   data class Stacked(
     val front: SymbolNode,
@@ -156,5 +268,8 @@ internal sealed interface SymbolNode {
     val scale: Float,
     val x: Float,
     val y: Float,
-  ) : SymbolNode
+  ) : SymbolNode {
+    override val children
+      get() = listOf(front, back)
+  }
 }

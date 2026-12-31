@@ -368,4 +368,4 @@ val SymbolOutlineTest by testSuite {
 
 /** What this layer fills before anything is cut out of it. */
 private fun SymbolLayer.bare(values: Map<out SymbolAttribute, Float>): Area =
-  SymbolLayer(role, icon, part, outline, turns, emptyList()).area(values)
+  SymbolLayer(role, icon, part, outline, moves, emptyList()).area(values)

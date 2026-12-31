@@ -44,7 +44,7 @@ import ee.schimke.composeai.preview.AnimatedPreview
 import ee.schimke.flexpress.materialsymbols.MaterialSymbols
 import ee.schimke.flexpress.remote.R
 
-/** The two dozen test icons of Material Symbols, sharp and rounded. */
+/** The three dozen test icons of Material Symbols, sharp and rounded. */
 internal fun Context.materialSymbols(): SymbolFont =
   SymbolFont(
     variableFont(R.raw.material_symbols_sharp),
@@ -138,13 +138,15 @@ private fun Icon(
   RemoteVariableSymbol(
     symbol,
     font,
-    axes,
     56.rdp,
+    axes = axes,
     location = location,
     colors = { layer ->
       when (layer.role) {
         SymbolRole.Badge,
         SymbolRole.Inset -> accent
+        SymbolRole.Level -> second
+        SymbolRole.Track -> ink.copy(alpha = 0.3f)
         else ->
           if (layer.part == null || layer.part == 0) ink
           else if (layer.part == 1) second else accent
@@ -161,4 +163,82 @@ fun RemoteSymbolsPreview() {
   val font = remember { context.materialSymbols() }
   val doc = rememberRemoteDocument(clock = rememberPreviewClock()) { SymbolScene(font) }
   doc.value?.let { RemoteDocumentPlayer(it, 264, 200, Modifier.size(264.dp, 200.dp)) }
+}
+
+/** Icons that show a reading, each going from empty to full and back, and clocks given no time. */
+@SuppressLint("RestrictedApi")
+@Composable
+@RemoteComposable
+internal fun ReadingScene(font: SymbolFont) {
+  val percent = wave(0f, 100f, 6f)
+  RemoteBox(RemoteModifier.fillMaxSize().background(Color(0xFF1B1B1F).rc)) {
+    RemoteColumn(
+      RemoteModifier.padding(8.rdp),
+      verticalArrangement = RemoteArrangement.spacedBy(8.rdp),
+    ) {
+      for (icons in readings.chunked(4)) {
+        Row {
+          for (icon in icons) Reading(icon.showingLevel(0f..100f), font, percent)
+        }
+      }
+      Row {
+        val heading = seconds(6f) * 360f
+        Reading(MaterialSymbols.AssistantNavigation.showingHeading(), font, heading)
+        Reading(MaterialSymbols.NearMe.showingHeading(), font, heading)
+        Reading(MaterialSymbols.Schedule.showingTime(), font)
+        // The badge's level is what the value is for: the clock can do without.
+        Reading(
+          MaterialSymbols.Schedule.showingTime()
+            .badge(MaterialSymbols.HumidityLow.showingLevel(0f..100f), size = BadgeSize.Large),
+          font,
+          percent,
+        )
+      }
+    }
+  }
+}
+
+private val readings =
+  listOf(
+    MaterialSymbols.BatteryAndroid0,
+    MaterialSymbols.HumidityLow,
+    MaterialSymbols.Thermometer,
+    MaterialSymbols.Star,
+    MaterialSymbols.Wifi,
+    MaterialSymbols.SignalWifi0Bar,
+    MaterialSymbols.SignalCellularAlt,
+    MaterialSymbols.VolumeUp,
+    MaterialSymbols.Speed,
+    MaterialSymbols.Favorite,
+    MaterialSymbols.Cloud,
+    MaterialSymbols.Shield,
+  )
+
+@Composable
+@RemoteComposable
+private fun Reading(symbol: Symbol, font: SymbolFont, value: RemoteFloat? = null) =
+  RemoteVariableSymbol(
+    symbol,
+    font,
+    56.rdp,
+    value = value,
+    location = mapOf(SymbolAxis.Roundness to 100f),
+    colors = { layer ->
+      when (layer.role) {
+        SymbolRole.Level -> second
+        SymbolRole.Track -> ink.copy(alpha = 0.3f)
+        else -> ink
+      }.rc
+    },
+  )
+
+@SuppressLint("RestrictedApi")
+@Preview(widthDp = 264, heightDp = 264)
+@AnimatedPreview(durationMs = 6000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun RemoteSymbolReadingsPreview() {
+  val context = LocalContext.current
+  val font = remember { context.materialSymbols() }
+  val doc = rememberRemoteDocument(clock = rememberPreviewClock()) { ReadingScene(font) }
+  doc.value?.let { RemoteDocumentPlayer(it, 264, 264, Modifier.size(264.dp, 264.dp)) }
 }
