@@ -29,8 +29,8 @@ import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
 import androidx.compose.remote.creation.compose.layout.RemoteColumn
 import androidx.compose.remote.creation.compose.state.RemoteFloat
 import androidx.compose.remote.creation.compose.state.RemoteString
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.RemoteDocumentPlayer
 import androidx.compose.runtime.Composable
@@ -112,8 +112,8 @@ internal class SharedGlyphsTestContent :
                 val weight = 700f.rf * 1f
                 val glyphs = rememberVariableFontGlyphs(font, CHARACTERS, mapOf("wght" to weight))
                 RemoteColumn {
-                  RemoteVariableFontText(named("first"), 5, glyphs, SIZE.dp.asRdp(), color = WHITE)
-                  RemoteVariableFontText(named("second"), 5, glyphs, SIZE.dp.asRdp(), color = WHITE)
+                  RemoteVariableFontText(named("first"), 5, glyphs, SIZE.rdp, color = WHITE)
+                  RemoteVariableFontText(named("second"), 5, glyphs, SIZE.rdp, color = WHITE)
                 }
               }
               Player("separate") {
@@ -150,7 +150,7 @@ private fun separate(text: RemoteString, font: VariableFont, weight: RemoteFloat
     5,
     font,
     mapOf("wght" to weight),
-    SIZE.dp.asRdp(),
+    SIZE.rdp,
     color = WHITE,
   )
 }

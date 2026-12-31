@@ -21,6 +21,7 @@ import androidx.compose.remote.core.PaintOperation
 import androidx.compose.remote.core.operations.Utils
 import androidx.compose.remote.core.operations.utilities.AnimatedFloatExpression as E
 import androidx.compose.remote.creation.compose.capture.RemoteComposeCreationState
+import androidx.compose.remote.creation.compose.capture.writer
 import androidx.compose.remote.creation.compose.state.RemoteFloat
 import androidx.compose.remote.creation.compose.state.RemoteString
 import androidx.compose.remote.creation.compose.state.abs
@@ -90,7 +91,7 @@ internal class RemoteGlyphLine(
   tabularFigures: Boolean = false,
   private val glyphScale: ((index: RemoteFloat, length: RemoteFloat) -> RemoteFloat)? = null,
 ) {
-  val writer = state.document
+  val writer = state.writer
   val written = glyphs.write(state)
   private val set = glyphs.set
 
@@ -107,7 +108,7 @@ internal class RemoteGlyphLine(
   lateinit var total: RemoteFloat
     private set
 
-  fun id(value: RemoteFloat): Float = value.getFloatIdForCreationState(state)
+  fun id(value: RemoteFloat): Float = state.getFloatId(value)
 
   init {
     id(length)
@@ -212,7 +213,7 @@ internal class RemoteGlyphLine(
     val flipped = writer.floatExpression(k, -1f, E.MUL)
     val firstPath = written.firstPath
     val pathId = firstPath?.let {
-      (max(slot.character, 0f).toRemoteInt() + it).getIdForCreationState(state)
+      state.getId(max(slot.character, 0f).toRemoteInt() + it)
     }
     val matches = if (pathId == null) set.indices.map { c -> id(match(slot, c)) } else emptyList()
     writer.save()

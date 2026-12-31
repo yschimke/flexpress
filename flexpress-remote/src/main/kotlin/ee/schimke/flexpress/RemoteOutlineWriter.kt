@@ -112,7 +112,7 @@ internal class RemoteOutlineWriter(
             .createReference()
         }
       }
-    val ids = forms.map { it.getFloatIdForCreationState(state) }
+    val ids = forms.map { state.getFloatId(it) }
     return FloatArray(body.slots.size) {
       if (body.slots[it] < 0) body.literals[it] else ids[body.slots[it]]
     }

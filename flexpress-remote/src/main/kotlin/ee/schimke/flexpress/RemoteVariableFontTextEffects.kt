@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import androidx.compose.remote.core.operations.paint.PaintBundle
 import androidx.compose.remote.core.operations.utilities.AnimatedFloatExpression as AFE
 import androidx.compose.remote.creation.compose.capture.RemoteComposeCreationState
+import androidx.compose.remote.creation.compose.capture.writer
 import androidx.compose.remote.creation.compose.layout.RemoteCanvas
 import androidx.compose.remote.creation.compose.layout.RemoteComposable
 import androidx.compose.remote.creation.compose.modifier.RemoteModifier
@@ -29,12 +30,12 @@ import androidx.compose.remote.creation.compose.state.RemoteDp
 import androidx.compose.remote.creation.compose.state.RemoteFloat
 import androidx.compose.remote.creation.compose.state.RemoteString
 import androidx.compose.remote.creation.compose.state.abs
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.atan2
 import androidx.compose.remote.creation.compose.state.clamp
 import androidx.compose.remote.creation.compose.state.cos
 import androidx.compose.remote.creation.compose.state.floor
 import androidx.compose.remote.creation.compose.state.max
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.creation.compose.state.sin
 import androidx.compose.runtime.Composable
@@ -72,7 +73,7 @@ internal class FlatLineScope(
   /** Pixels per font unit. */
   val scale: RemoteFloat,
 ) {
-  val writer = state.document
+  val writer = state.writer
 
   fun id(value: RemoteFloat): Float = line.id(value)
 
@@ -161,8 +162,8 @@ private fun FlatLineCanvas(
   val widest = instances.maxOf { it.widest }
   val font = glyphs.font
   val em = 1f / font.unitsPerEm
-  val padXr = padX.asRdp()
-  val padYr = padY.asRdp()
+  val padXr = padX.rdp
+  val padYr = padY.rdp
   val width =
     fontSize * ((maxLength * widest + (maxLength - 1) * glyphs.fonts.widestKern) * em) + padXr * 2f
   val height = fontSize * ((font.ascender - font.descender) * em) + padYr * 2f
@@ -213,8 +214,8 @@ public fun RemoteVariableFontBaselineWaveText(
   color: Color = Color.White,
 ) {
   FlatLineCanvas(text, maxLength, glyphs, fontSize, modifier, 4.dp, amplitude + 4.dp) {
-    val amp = id(amplitude.asRdp().toPx()).let { RemoteFloat(it) }
-    val k = RemoteFloat(id((2f * PI.toFloat()).rf / wavelength.asRdp().toPx()))
+    val amp = id(amplitude.rdp.toPx()).let { RemoteFloat(it) }
+    val k = RemoteFloat(id((2f * PI.toFloat()).rf / wavelength.rdp.toPx()))
     val ph = RemoteFloat(id(phase))
     paint(color)
     line.layout()
@@ -266,10 +267,10 @@ public fun RemoteVariableFontWaveWarpText(
     amplitudeY + 4.dp,
     prepare = { it.prepareWarp(glyphs.font.unitsPerEm * 0.12f) },
   ) {
-    val ax = RemoteFloat(id(amplitudeX.asRdp().toPx()))
-    val ay = RemoteFloat(id(amplitudeY.asRdp().toPx()))
-    val fx = RemoteFloat(id((2f * PI.toFloat()).rf / wavelengthX.asRdp().toPx()))
-    val fy = RemoteFloat(id((2f * PI.toFloat()).rf / wavelengthY.asRdp().toPx()))
+    val ax = RemoteFloat(id(amplitudeX.rdp.toPx()))
+    val ay = RemoteFloat(id(amplitudeY.rdp.toPx()))
+    val fx = RemoteFloat(id((2f * PI.toFloat()).rf / wavelengthX.rdp.toPx()))
+    val fy = RemoteFloat(id((2f * PI.toFloat()).rf / wavelengthY.rdp.toPx()))
     val ph = RemoteFloat(id(phase))
     paint(color)
     line.layout()
@@ -332,7 +333,7 @@ public fun RemoteVariableFontRangeWaveText(
     val peakWritten = peak.write(state)
     val peakAdvances = line.characterArray(peakWritten.advances.map { it * scale })
     val c = RemoteFloat(id(center))
-    val dyPx = RemoteFloat(id(peakOffsetY.asRdp().toPx()))
+    val dyPx = RemoteFloat(id(peakOffsetY.rdp.toPx()))
     val weightAt = { i: RemoteFloat ->
       val n = line.length
       val norm = i / max(n - 1f, 1f)
@@ -402,7 +403,7 @@ public fun RemoteVariableFontKineticCascadeText(
     val flightAdvances = line.characterArray(flightWritten.advances.map { it * scale })
     val impactAdvances = line.characterArray(impactWritten.advances.map { it * scale })
     val p = RemoteFloat(id(progress))
-    val jump = RemoteFloat(id(jumpHeight.asRdp().toPx()))
+    val jump = RemoteFloat(id(jumpHeight.rdp.toPx()))
     val pi = PI.toFloat()
     // Each position's phase in its hop: in flight below 0.45, on impact to 0.75, then at rest.
     val localAt = { i: RemoteFloat -> (p - i * stagger + 10f) % 1f }
@@ -492,7 +493,7 @@ public fun RemoteVariableFontWigglyText(
     val highWritten = high.write(state)
     val highAdvances = line.characterArray(highWritten.advances.map { it * scale })
     val step = RemoteFloat(id(floor(timeSeconds * stepsPerSecond)))
-    val jitter = RemoteFloat(id(offsetJitter.asRdp().toPx()))
+    val jitter = RemoteFloat(id(offsetJitter.rdp.toPx()))
     val blendAt = { i: RemoteFloat -> (hash(step * 31f + i) + 1f) * 0.5f }
     paint(color)
     line.layout { i, character, own ->
@@ -543,7 +544,7 @@ public fun RemoteVariableFontTrimPathText(
     val start = id(clamp(startFraction, 0f, 1f))
     val end = id(clamp(endFraction, 0f, 1f))
     // The stroke is drawn in font units, so its width is divided by the scale.
-    val width = id(strokeWidth.asRdp().toPx() / scale)
+    val width = id(strokeWidth.rdp.toPx() / scale)
     writer.rcPaint
       .setAntiAlias(true)
       .setColor(strokeColor.toArgb())
@@ -604,8 +605,8 @@ public fun RemoteVariableFontEchoText(
     // Each echo is laid out with its own advances, so the box fits the widest of them all.
     instances = glyphsAtLag,
   ) {
-    val dx = echoOffsetX.asRdp().toPx()
-    val dy = echoOffsetY.asRdp().toPx()
+    val dx = echoOffsetX.rdp.toPx()
+    val dy = echoOffsetY.rdp.toPx()
     for (lag in echoes downTo 0) {
       val lagLine =
         if (lag == 0) line else RemoteGlyphLine(state, glyphsAtLag[lag], text, maxLength, scale)
@@ -654,10 +655,9 @@ public fun RemoteVariableFontGlitchText(
     val step = floor(time * 12f)
     val noise = abs(hash(step + 17f))
     val burst = RemoteFloat(id(max((noise - 0.25f) / 0.75f, 0.18f)))
-    val split =
-      RemoteFloat(id(maxRgbSplit.asRdp().toPx() * (burst * 0.7f + 0.3f) * hash(step + 99f)))
-    val splitY = RemoteFloat(id(maxRgbSplit.asRdp().toPx() * 0.25f * burst * hash(step + 101f)))
-    val shiftMax = maxSliceShift.asRdp().toPx()
+    val split = RemoteFloat(id(maxRgbSplit.rdp.toPx() * (burst * 0.7f + 0.3f) * hash(step + 99f)))
+    val splitY = RemoteFloat(id(maxRgbSplit.rdp.toPx() * 0.25f * burst * hash(step + 101f)))
+    val shiftMax = maxSliceShift.rdp.toPx()
     line.layout()
     val bands = sliceCount.coerceAtLeast(1)
     for (s in 0 until bands) {
@@ -756,7 +756,7 @@ public fun RemoteVariableFontNeonText(
     line.layout()
     val i = glowIntensity.coerceIn(0f, 1.5f)
     // Strokes are drawn in font units, so their widths are divided by the scale.
-    fun units(width: Dp): Float = id(width.asRdp().toPx() / scale)
+    fun units(width: Dp): Float = id(width.rdp.toPx() / scale)
     val plus = PaintBundle.BLEND_MODE_PLUS
     val stroke = PaintBundle.STYLE_STROKE
     paint(secondaryGlowColor, 0.18f * i, stroke, units(maxGlowWidth), plus)
@@ -810,8 +810,8 @@ public fun RemoteVariableFontEmbossText(
     val rad = lightAngleDegrees * (PI.toFloat() / 180f)
     val lx = RemoteFloat(id(cos(rad)))
     val ly = RemoteFloat(id(sin(rad)))
-    val elev = elevation.asRdp().toPx()
-    val d = depth.asRdp().toPx()
+    val elev = elevation.rdp.toPx()
+    val d = depth.rdp.toPx()
     // The cast shadow: copies stepping away from the light, each faint, so they pile up softly.
     val steps = 6
     for (k in steps downTo 1) {
@@ -893,7 +893,7 @@ public fun RemoteVariableFontPathWarpText(
   val height = pad * 2f + RemoteDp(bounds.height.rf)
   RemoteCanvas(modifier = modifier.width(width).height(height)) {
     val state = remoteComposeCreationState
-    val writer = state.document
+    val writer = state.writer
     val scale = fontScale(fontSize, pixelSize, font.unitsPerEm)
     val line = RemoteGlyphLine(state, glyphs, text, maxLength, scale)
     line.prepareWarp(font.unitsPerEm * 0.1f)

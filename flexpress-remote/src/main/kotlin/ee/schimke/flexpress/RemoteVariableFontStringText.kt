@@ -21,6 +21,7 @@ import androidx.compose.remote.core.PaintOperation
 import androidx.compose.remote.core.operations.ConditionalOperations
 import androidx.compose.remote.creation.RemotePath
 import androidx.compose.remote.creation.compose.capture.RemoteComposeCreationState
+import androidx.compose.remote.creation.compose.capture.writer
 import androidx.compose.remote.creation.compose.layout.RemoteCanvas
 import androidx.compose.remote.creation.compose.layout.RemoteComposable
 import androidx.compose.remote.creation.compose.modifier.RemoteModifier
@@ -30,11 +31,11 @@ import androidx.compose.remote.creation.compose.state.RemoteBitmapFont
 import androidx.compose.remote.creation.compose.state.RemoteColor
 import androidx.compose.remote.creation.compose.state.RemoteDp
 import androidx.compose.remote.creation.compose.state.RemoteFloat
+import androidx.compose.remote.creation.compose.state.RemoteImageBitmap
 import androidx.compose.remote.creation.compose.state.RemoteString
 import androidx.compose.remote.creation.compose.state.abs
 import androidx.compose.remote.creation.compose.state.max
 import androidx.compose.remote.creation.compose.state.min
-import androidx.compose.remote.creation.compose.state.rb
 import androidx.compose.remote.creation.compose.state.rc
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.creation.compose.state.ri
@@ -88,7 +89,7 @@ internal constructor(
    */
   @SuppressLint("RestrictedApi")
   internal fun write(state: RemoteComposeCreationState): Written {
-    val writer = state.document
+    val writer = state.writer
     written
       ?.takeIf { writtenTo === writer }
       ?.let {
@@ -97,7 +98,7 @@ internal constructor(
     val model = RemoteVariationModel(font, axes)
     val coordinate = { form: LinearForm ->
       val value = specialization.specialize(form)
-      if (value.isConstant) value.constant else model.float(value).getFloatIdForCreationState(state)
+      if (value.isConstant) value.constant else state.getFloatId(model.float(value))
     }
     // Every expression is written first, so the paths themselves are written back to back and
     // get consecutive ids.
@@ -274,15 +275,14 @@ public fun RemoteVariableFontText(
 
   RemoteCanvas(modifier = modifier.width(width).height(height)) {
     val state = remoteComposeCreationState
-    val writer = state.document
-    val id = { value: RemoteFloat -> value.getFloatIdForCreationState(state) }
+    val writer = state.writer
+    val id = { value: RemoteFloat -> state.getFloatId(value) }
     // The glyph layer is written straight to the document, paint included: RemoteCanvas writes a
     // path's data again each time it draws it, has no way to draw a path chosen on the player, and
     // records its own operations to write later, so nothing here goes through it.
     val paint = writer.rcPaint.setAntiAlias(true)
     val constant = color.constantValueOrNull
-    if (constant != null) paint.setColor(constant)
-    else paint.setColorId(color.getIdForCreationState(state))
+    if (constant != null) paint.setColor(constant) else paint.setColorId(state.getId(color))
     paint.commit()
     val written = glyphs.write(state)
     val scale = fontScale(fontSize, pixelSize, font.unitsPerEm)
@@ -324,7 +324,7 @@ public fun RemoteVariableFontText(
       if (firstPath != null) {
         // One draw whose path id the player reads from an integer: the first glyph's path plus
         // this character's index. Nothing is drawn when there is no character.
-        val pathId = (index.toRemoteInt() + firstPath).getIdForCreationState(state)
+        val pathId = state.getId(index.toRemoteInt() + firstPath)
         writer.conditionalOperations(ConditionalOperations.TYPE_GTE, indexId, 0f)
         writer.save()
         writer.translate(x, 0f)
@@ -372,7 +372,7 @@ internal fun lookupFonts(
   location: Map<String, Float>,
   advances: List<Float>? = null,
 ): LookupFonts {
-  val pixel = ImageBitmap(1, 1).rb
+  val pixel = RemoteImageBitmap(ImageBitmap(1, 1))
   // A glyph is marginLeft + width + marginRight wide: index + 1 here, so 0 means no character.
   val index =
     RemoteBitmapFont(

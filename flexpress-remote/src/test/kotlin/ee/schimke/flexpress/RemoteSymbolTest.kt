@@ -28,8 +28,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rememberNamedRemoteFloat
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.ExperimentalRemotePlayerApi
@@ -81,7 +81,7 @@ internal class RemoteSymbolTestContent :
             RemoteVariableSymbol(
               symbol,
               materialSymbols,
-              SIZE.dp.asRdp(),
+              SIZE.rdp,
               axes = initial.mapValues { (tag, v) -> rememberNamedRemoteFloat("axis.$tag", v.rf) },
               color = Color.White.rc,
               location = location,
@@ -108,7 +108,7 @@ internal class RemoteSymbolTestContent :
               RemoteVariableSymbol(
                 symbol,
                 materialSymbols,
-                SIZE.dp.asRdp(),
+                SIZE.rdp,
                 axes = current.mapValues { (_, v) -> v.rf * 1f },
                 color = Color.White.rc,
                 location = location,
@@ -299,7 +299,7 @@ internal class RemoteSymbolTestContent :
                   RemoteVariableSymbol(
                     MaterialSymbols.Schedule.showingTime(),
                     materialSymbols,
-                    SIZE.dp.asRdp(),
+                    SIZE.rdp,
                     color = Color.White.rc,
                   )
                 }
