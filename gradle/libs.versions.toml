@@ -4,6 +4,9 @@ kotlin = "2.5.0"
 composeBom = "2026.11.01"
 composeAnimation = "1.13.0"
 composeRemote = "1.0.0-alpha26"
+# rc-players' Compose Multiplatform creation library, which flexpress-remote-cmp is built on. Keep it
+# on the same Remote Compose release as composeRemote.
+rcPlayers = "4.22.0"
 composeAiTools = "2.113.4"
 # The preview annotations come from compose-preview-daemon, on its own release line, and resolve
 # through compose-preview-daemon-bom: the daemon publishes only the modules a release changed, so a
@@ -49,6 +52,8 @@ compose-remote-creation-compose = { module = "androidx.compose.remote:remote-cre
 compose-remote-player-core = { module = "androidx.compose.remote:remote-player-core", version.ref = "composeRemote" }
 compose-remote-player-compose = { module = "androidx.compose.remote:remote-player-compose", version.ref = "composeRemote" }
 compose-remote-player-view = { module = "androidx.compose.remote:remote-player-view", version.ref = "composeRemote" }
+rc-creation-compose = { module = "ee.schimke.composeai:rc-creation-compose", version.ref = "rcPlayers" }
+rc-player-protocol = { module = "ee.schimke.composeai:rc-player-protocol", version.ref = "rcPlayers" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
 androidx-test-ext-ktx = { module = "androidx.test.ext:junit-ktx", version.ref = "androidxTestExt" }
 junit = { module = "junit:junit", version.ref = "junit" }
@@ -64,6 +69,8 @@ truth = { module = "com.google.truth:truth", version.ref = "truth" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ktfmt = { id = "com.ncorti.ktfmt.gradle", version.ref = "ktfmt" }
