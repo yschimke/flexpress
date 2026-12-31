@@ -79,3 +79,14 @@ val VariableFontTextWarpTest by testSuite {
       },
   )
 }
+
+val VariableSymbolTest by testSuite {
+  robolectricTestSuite<VariableSymbolTestContent>(
+    "API 35",
+    testConfig =
+      TestConfig.robolectric {
+        sdk = 35
+        qualifiers = "w400dp-h200dp-xhdpi"
+      },
+  )
+}

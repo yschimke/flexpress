@@ -1,0 +1,707 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package ee.schimke.flexpress
+
+import kotlin.math.sqrt
+
+/**
+ * A [Symbol] worked out for a set of animated axes: [layers] to draw in order, each a filled
+ * outline with holes cut in it. The font is no longer involved, and each outline can be written
+ * ahead of time with [VariableTextOutline.encode].
+ *
+ * Every outline is in the same box, [VariableTextOutline.width] square with its top at the
+ * ascender, and takes the same axis values.
+ */
+public class SymbolOutline
+@InternalFlexpressApi
+constructor(
+  /** The animated axes' tags, in the order each outline takes them. */
+  public val axes: List<String>,
+  /** The tags of the animated angles, in degrees. */
+  public val angles: List<String>,
+  /** What to draw, from the back to the front. */
+  public val layers: List<SymbolLayer>,
+)
+
+/**
+ * One filled shape of a [SymbolOutline]: [outline] turned by [turns], except inside any of [cuts].
+ */
+public class SymbolLayer
+@InternalFlexpressApi
+constructor(
+  public val role: SymbolRole,
+  /** The name of the icon this is, or is a part of. */
+  public val icon: String,
+  /** Which of the icon's [SymbolFont.parts] this is, or null when it is all of them. */
+  public val part: Int?,
+  public val outline: VariableTextOutline,
+  public val turns: List<SymbolTurn>,
+  public val cuts: List<SymbolCut>,
+)
+
+/** A region left out of a [SymbolLayer]: the inside of [outline], turned by [turns] of its own. */
+public class SymbolCut
+@InternalFlexpressApi
+constructor(
+  public val outline: VariableTextOutline,
+  public val turns: List<SymbolTurn>,
+  /** The winding numbers there are inside [outline]: -1, 1 or both. Outside it is 0. */
+  @InternalFlexpressApi public val windings: Set<Int>,
+)
+
+/**
+ * A clockwise turn by the value of [angle], in degrees, about ([pivotX], [pivotY]) in font units
+ * with y up. In a list, the first is the outermost.
+ */
+public class SymbolTurn
+@InternalFlexpressApi
+constructor(public val angle: String, public val pivotX: Float, public val pivotY: Float)
+
+/**
+ * The fonts [Symbol]s are drawn from: one variable icon font such as Material Symbols, or its sharp
+ * and rounded styles, which adds a [ROUNDNESS_AXIS] between them that neither font has.
+ *
+ * At roundness 0 an outline is exactly [font]'s and at 100 exactly [rounded]'s, at every value of
+ * the other axes. Between them each corner is an arc on its way to the rounded one.
+ *
+ * Google's single `Material Symbols` font has a `ROND` axis of its own, but it only swaps whole
+ * glyphs at 25 and 75, which is not applied here: use the Sharp and Rounded fonts instead.
+ *
+ * @param font The icon font, or its sharp style.
+ * @param rounded The same icons in a rounded style, with the same axes.
+ */
+public class SymbolFont(
+  public val font: VariableFont,
+  public val rounded: VariableFont? = null,
+) {
+  init {
+    require(rounded == null || rounded.unitsPerEm == font.unitsPerEm && rounded.axes == font.axes) {
+      "the two styles must have the same axes and units per em"
+    }
+  }
+
+  /** The axes that can be animated or fixed. */
+  public val axes: List<FontAxis> =
+    font.axes +
+      if (rounded == null) emptyList() else listOf(FontAxis(ROUNDNESS_AXIS, 0f, 0f, ROUNDNESS_MAX))
+
+  /** Whether the font has an icon named [name]. */
+  public operator fun contains(name: String): Boolean = glyph(font, name) != null
+
+  private val outlines =
+    object : LinkedHashMap<List<Any?>, SymbolOutline>(CACHE_SIZE, 0.75f, true) {
+      override fun removeEldestEntry(eldest: MutableMap.MutableEntry<List<Any?>, SymbolOutline>) =
+        size > CACHE_SIZE
+    }
+
+  /**
+   * The separate shapes of the icon [name], the largest first: what [Symbol.inParts] draws one by
+   * one and [Symbol.turning] can turn. They are the shapes of the unfilled icon.
+   */
+  public fun parts(name: String): List<SymbolPart> = partsOf(name).map { it.part }
+
+  internal fun partsOf(name: String): List<ContourGroup> {
+    val id = requireNotNull(glyph(font, name)) { "the font has no icon '$name'" }
+    return synchronized(groups) { groups.getOrPut(id) { findParts(font, id) } }
+  }
+
+  private val groups = HashMap<Int, List<ContourGroup>>()
+
+  /**
+   * [symbol] worked out for animating [axes], the others held at [location]. They can be any of the
+   * font's axes and any angle the symbol is [turning][Symbol.turning] by. A badge or inset is a
+   * little bolder than its place in the font's weights, so that it stays legible at its smaller
+   * size.
+   *
+   * With [pixelSize], the size in pixels the symbol will be drawn at, the outlines are simplified
+   * as [VariableFont.outline] does. [rightToLeft] puts the start on the right; icons are not
+   * mirrored.
+   *
+   * Recent results are kept, so asking again is quick.
+   *
+   * @throws IllegalArgumentException when the font lacks an icon, an axis or, to animate roundness,
+   *   the same parts in both styles of an icon.
+   */
+  public fun outline(
+    symbol: Symbol,
+    axes: List<String>,
+    location: Map<String, Float> = emptyMap(),
+    pixelSize: Float? = null,
+    rightToLeft: Boolean = false,
+  ): SymbolOutline {
+    val key = listOf(symbol, axes, location, pixelSize, rightToLeft)
+    synchronized(outlines) { outlines[key] }
+      ?.let {
+        return it
+      }
+    val made = SymbolLayout(this, axes, location, pixelSize, rightToLeft).outline(symbol.node)
+    synchronized(outlines) { outlines[key] = made }
+    return made
+  }
+
+  internal companion object {
+    const val ROUNDNESS_MAX = 100f
+    private const val CACHE_SIZE = 32
+
+    fun glyph(font: VariableFont, name: String): Int? =
+      font.shape(name).singleOrNull()?.takeIf { it != 0 }
+  }
+}
+
+/** A filled outline being placed, with the weight it takes from the axis. */
+private data class Piece(
+  val role: SymbolRole,
+  val icon: String,
+  val contours: List<SymbolContour>,
+  val weight: WeightMap,
+  val part: Int? = null,
+  val turns: List<SymbolTurn> = emptyList(),
+  val cuts: List<Cut> = emptyList(),
+)
+
+/** A region taken out of a piece, following the weight and turns of the piece it comes from. */
+private data class Cut(
+  val contours: List<SymbolContour>,
+  val weight: WeightMap,
+  val turns: List<SymbolTurn>,
+  val windings: Set<Int>,
+)
+
+/**
+ * The weight a part drawn small takes when the symbol's is `v`: `gain × v + offset`. Stroke width
+ * is close to linear in Material Symbols' weight, as `k × (weight + STROKE_ORIGIN)`.
+ */
+private data class WeightMap(val gain: Float) {
+  val offset: Float
+    get() = STROKE_ORIGIN * (gain - 1)
+
+  operator fun invoke(weight: Float) = gain * weight + offset
+
+  /**
+   * For something drawn at [scale] of this: strokes keep half (geometrically) of what they lose.
+   */
+  fun at(scale: Float) = if (scale >= 1f) this else WeightMap(gain / sqrt(scale))
+
+  private companion object {
+    const val STROKE_ORIGIN = 76f
+  }
+}
+
+/** Places the parts of a symbol, in font units with the em box from 0 to [em] both ways. */
+private class SymbolLayout(
+  private val symbols: SymbolFont,
+  variables: List<String>,
+  private val fixed: Map<String, Float>,
+  private val pixelSize: Float?,
+  private val rightToLeft: Boolean,
+) {
+  private val font = symbols.font
+  private val tags = symbols.axes.map { it.tag }.toSet()
+  private val axes = variables.filter { it in tags }
+  private val angles = variables - tags
+  private val location = fixed.filterKeys { it in tags }
+  private val em = font.unitsPerEm.toFloat()
+  private val weightIndex = font.axes.indexOfFirst { it.tag == WEIGHT_AXIS }
+  /** The [ROUNDNESS_AXIS]' index, after the font's own axes. */
+  private val roundnessIndex = font.axes.size
+  private val indices = axes.map { tag -> symbols.axes.indexOfFirst { it.tag == tag } }
+  private val roundness =
+    (location[ROUNDNESS_AXIS] ?: 0f).coerceIn(0f, SymbolFont.ROUNDNESS_MAX) /
+      SymbolFont.ROUNDNESS_MAX
+  private val roundnessTent = listOf(Tent(roundnessIndex, 0f, 1f, 1f))
+  private val gap = em * GAP
+
+  private val turned = mutableSetOf<String>()
+
+  fun outline(node: SymbolNode): SymbolOutline {
+    val pieces = build(node, WeightMap(1f), 1f)
+    val unknown = (angles + fixed.keys) - tags - turned
+    require(unknown.isEmpty()) {
+      "$unknown are neither the font's axes, $tags, nor angles the symbol turns by, $turned"
+    }
+    return SymbolOutline(
+      axes,
+      angles,
+      pieces.map { piece ->
+        SymbolLayer(
+          piece.role,
+          piece.icon,
+          piece.part,
+          compile(piece.contours, piece.weight, allowKeys = true),
+          piece.turns,
+          piece.cuts.map {
+            SymbolCut(compile(it.contours, it.weight, allowKeys = false), it.turns, it.windings)
+          },
+        )
+      },
+    )
+  }
+
+  /**
+   * [node]'s pieces filling the em box, to be drawn at [scale] of it by whoever asked: gaps are
+   * made larger by as much, to be the same width in the end.
+   */
+  private fun build(node: SymbolNode, weight: WeightMap, scale: Float): List<Piece> =
+    when (node) {
+      is SymbolNode.Glyph ->
+        listOf(Piece(SymbolRole.Base, node.name, glyph(node.name, weight), weight))
+      is SymbolNode.Parted ->
+        build(node.base, weight, scale).flatMap { if (it.splits) split(it) else listOf(it) }
+      is SymbolNode.Turned -> turned(node, build(node.base, weight, scale))
+      is SymbolNode.Slashed -> slashed(build(node.base, weight, scale), weight)
+      is SymbolNode.Badged -> {
+        val base = build(node.base, weight, scale)
+        val size = node.size.scale
+        val badge = build(node.badge, weight.at(size), scale * size)
+        val ink = ink(base)
+        val own = ink(badge)
+        val start = node.corner == BadgeCorner.TopStart || node.corner == BadgeCorner.BottomStart
+        val top = node.corner == BadgeCorner.TopStart || node.corner == BadgeCorner.TopEnd
+        val width = own.width * size
+        val height = own.height * size
+        // Hang a little past the base's own corner, but not out of the box.
+        val left = start != rightToLeft
+        val x =
+          if (left) (ink.left - width * OVERHANG).coerceAtLeast(0f)
+          else (ink.right + width * OVERHANG).coerceAtMost(em) - width
+        val y =
+          if (top) (ink.top + height * OVERHANG).coerceAtMost(em) - height
+          else (ink.bottom - height * OVERHANG).coerceAtLeast(0f)
+        val towardsEnd = if (rightToLeft) -node.x else node.x
+        val placed =
+          badge.placed(
+            size,
+            x - own.left * size + towardsEnd * em,
+            y - own.bottom * size - node.y * em,
+            SymbolRole.Badge,
+          )
+        base.cutBy(silhouettes(placed, gap / scale)) + placed
+      }
+      is SymbolNode.Stacked -> {
+        val back = build(node.back, weight, scale)
+        val front = build(node.front, weight.at(node.scale), scale * node.scale)
+        val from = ink(front).center
+        val to = ink(back).center
+        val towardsEnd = if (rightToLeft) -node.x else node.x
+        val placed =
+          front.placed(
+            node.scale,
+            to.x - from.x * node.scale + towardsEnd * em,
+            to.y - from.y * node.scale - node.y * em,
+            SymbolRole.Inset,
+          )
+        back.cutBy(silhouettes(placed, gap / scale)) + placed
+      }
+      is SymbolNode.Contained -> contained(node, weight, scale)
+    }
+
+  /** All of this as a region to take out of something else. */
+  private fun Piece.cut(): Cut {
+    val windings =
+      symbols.partsOf(icon).filter { part == null || it.part.index == part }.map { it.winding }
+    return Cut(contours, weight, turns, windings.toSet())
+  }
+
+  private val Piece.splits: Boolean
+    get() = role == SymbolRole.Base && part == null
+
+  /** [piece], a whole icon, as its separate parts. */
+  private fun split(piece: Piece): List<Piece> =
+    symbols.partsOf(piece.icon).map { group ->
+      piece.copy(part = group.part.index, contours = group.contours.map { piece.contours[it] })
+    }
+
+  private fun turned(node: SymbolNode.Turned, base: List<Piece>): List<Piece> {
+    turned += node.angle
+    // The first icon drawn is the one whose parts are meant.
+    val icon = base.first { it.role == SymbolRole.Base }.icon
+    val part =
+      node.part?.let {
+        requireNotNull(symbols.parts(icon).getOrNull(it)) { "'$icon' has no part $it" }
+      }
+    val turn =
+      SymbolTurn(
+        node.angle,
+        em * (node.pivotX ?: part?.pivotX ?: 0.5f),
+        em * (1 - (node.pivotY ?: part?.pivotY ?: 0.5f)),
+      )
+    fun Piece.turn() =
+      copy(
+        turns = listOf(turn) + turns,
+        cuts = cuts.map { it.copy(turns = listOf(turn) + it.turns) },
+      )
+    if (part == null) return base.map { it.turn() }
+    return base.flatMap { piece ->
+      if (!piece.splits)
+        return@flatMap listOf(if (piece.part == part.index) piece.turn() else piece)
+      // A part inside another is a hole in it where that is filled, and filled where it is not.
+      val parts = split(piece)
+      val moving = parts[part.index].turn()
+      val still = parts.filter { it.part != part.index }
+      val around = still.filter { it.part == part.inside }
+      val holes = still.filter { symbols.parts(icon)[it.part!!].inside == part.index }
+      still.map {
+        if (it in around || it in holes) it.copy(cuts = it.cuts + moving.cut()) else it
+      } + moving.copy(cuts = moving.cuts + (around + holes).map { it.cut() })
+    }
+  }
+
+  private fun contained(
+    node: SymbolNode.Contained,
+    weight: WeightMap,
+    scale: Float,
+  ): List<Piece> {
+    val name =
+      requireNotNull((node.container as? SymbolNode.Glyph)?.name) {
+        "only a single icon can contain another, not ${node.container}"
+      }
+    val container = build(node.container, weight, scale).single()
+    // The opening is the largest inner edge of the outline, even when the container is drawn
+    // filled.
+    val outlined = SymbolLayout(symbols, emptyList(), location - FILL_AXIS, null, rightToLeft)
+    val opening =
+      outlined
+        .glyph(name, weight)
+        .map { it.flatten(outlined.rest(weight)) }
+        .filter { it.signedArea() > 0 }
+        .maxByOrNull { it.signedArea() }
+    requireNotNull(opening) { "'$name' has no opening to put another icon in" }
+    val outline =
+      build(node.content, weight, scale).flatMap { piece ->
+        piece.contours.flatMap { it.flatten(rest(piece.weight)) }
+      }
+    val (size, x, y) = fit(outline, opening, gap / scale)
+    val content =
+      build(node.content, weight.at(size), scale * size).placed(size, x, y, SymbolRole.Inset)
+    // Where the container is filled the content is a hole in it; elsewhere the content is filled.
+    return listOf(container).cutBy(content.map { it.cut() }) +
+      content.cutBy(listOf(container.cut()))
+  }
+
+  /** The largest scale and the offsets that put [shape] in [opening], [margin] from its edge. */
+  private fun fit(
+    shape: List<Point>,
+    opening: List<Point>,
+    margin: Float,
+  ): Triple<Float, Float, Float> {
+    val center = shape.bounds().center
+    // The points that can touch the edge first: the furthest out in each of several directions.
+    val hull =
+      List(HULL_DIRECTIONS) { i ->
+          val angle = 2 * Math.PI * i / HULL_DIRECTIONS
+          val d = Point(kotlin.math.cos(angle).toFloat(), kotlin.math.sin(angle).toFloat())
+          shape.maxBy { it dot d } - center
+        }
+        .distinct()
+    val box = opening.bounds()
+    var best = 0f
+    var at = box.center
+    fun fits(scale: Float, c: Point) = hull.all {
+      val p = c + it * scale
+      opening.encloses(p) && opening.distanceTo(p) >= margin
+    }
+    // From the middle out, so that an equally good place nearer the middle wins.
+    val places =
+      (0..FIT_GRID)
+        .flatMap { i ->
+          (0..FIT_GRID).map { j ->
+            Point(
+              box.left + box.width * (i / FIT_GRID.toFloat()),
+              box.bottom + box.height * (j / FIT_GRID.toFloat()),
+            )
+          }
+        }
+        .sortedBy { (it - box.center).length }
+    var bestScore = 0f
+    for (place in places) {
+      // Being off the middle has to be worth it.
+      val price = OFF_CENTER * (place - box.center).length / em
+      var scale = bestScore + price + FIT_STEP
+      if (scale > MAX_INSET) break
+      if (!fits(scale, place)) continue
+      while (scale + FIT_STEP <= MAX_INSET && fits(scale + FIT_STEP, place)) scale += FIT_STEP
+      best = scale
+      bestScore = scale - price
+      at = place
+    }
+    require(best > 0f) { "the container's opening is too small for another icon" }
+    return Triple(best, at.x - center.x * best, at.y - center.y * best)
+  }
+
+  /** [base] struck through by the font's own minus sign, lengthened and turned. */
+  private fun slashed(base: List<Piece>, weight: WeightMap): List<Piece> {
+    val bar = glyph(SLASH_GLYPH, weight)
+    val rest = rest(weight)
+    val center = bar.flatMap { it.flatten(rest) }.bounds().center
+    val middle = em / 2
+    fun placed(p: FormPoint, dy: Float): FormPoint {
+      val at = p.at(rest)
+      val along = p.x + constant((if (at.x < center.x) -em else em) * SLASH_EXTRA - center.x)
+      val across = p.y + constant(dy - center.y)
+      // Along runs down to the right, so across points up to the right.
+      return FormPoint(
+        (along + across) * SQRT_HALF + constant(middle),
+        (across - along) * SQRT_HALF + constant(middle),
+      )
+    }
+    val slash = bar.map { c -> c.map { placed(it, 0f) } }
+    // As in Material's own struck-through icons, only the upper right side has a gap. The other
+    // side of the cut is just under the slash, so that no seam shows between them.
+    val cut = bar.map { c ->
+      c.map { placed(it, if (it.at(rest).y > center.y) em * SLASH_GAP else em * SEAM) }
+    }
+    return base.cutBy(listOf(Cut(cut, weight, emptyList(), OUTER_EDGE))) +
+      Piece(SymbolRole.Slash, SLASH_GLYPH, slash, weight)
+  }
+
+  /** The icon [name]'s contours at [weight], with the animated axes in their forms. */
+  private fun glyph(name: String, weight: WeightMap): List<SymbolContour> {
+    val sharp = contours(font, name, weight)
+    val rounded = symbols.rounded ?: return sharp
+    val animated = roundnessIndex in indices
+    if (!animated && roundness == 0f) return sharp
+    val other = contours(rounded, name, weight)
+    if (!animated && roundness == 1f) return other
+    require(sharp.size == other.size) {
+      "'$name' has ${sharp.size} parts in one style and ${other.size} in the other, " +
+        "so its roundness cannot be animated"
+    }
+    val rest = rest(weight)
+    // A contour that fills a hole is a single point when the icon is not filled, so look at it
+    // filled
+    // as well.
+    val places =
+      if (FILL_AXIS !in axes) listOf(rest)
+      else {
+        val filled =
+          rest.copyOf().also { it[font.axes.indexOfFirst { a -> a.tag == FILL_AXIS }] = 1f }
+        listOf(rest, filled)
+      }
+    val pairs = pair(sharp, other, places)
+    return pairs.map { (a, b) ->
+      blendContours(a, b, places) { p, q ->
+        if (animated) FormPoint(blend(p.x, q.x), blend(p.y, q.y))
+        else p * (1 - roundness) + q * roundness
+      }
+    }
+  }
+
+  /** Each contour of [a] with the one of [b] that turns the same way and is closest to it. */
+  private fun pair(
+    a: List<SymbolContour>,
+    b: List<SymbolContour>,
+    places: List<FloatArray>,
+  ): List<Pair<SymbolContour, SymbolContour>> {
+    fun off(one: List<Point>, other: List<Point>): Float {
+      val p = one.bounds()
+      val q = other.bounds()
+      val apart =
+        Point(p.left - q.left, p.bottom - q.bottom).length +
+          Point(p.right - q.right, p.top - q.top).length
+      return if (one.signedArea() * other.signedArea() < 0) apart + 2 * em else apart
+    }
+    val left = b.map { c -> c to places.map { c.flatten(it) } }.toMutableList()
+    return a.map { contour ->
+      val polygons = places.map { contour.flatten(it) }
+      val match = left.minBy { (_, others) -> polygons.zip(others) { p, q -> off(p, q) }.sum() }
+      left -= match
+      contour to match.first
+    }
+  }
+
+  private fun contours(
+    from: VariableFont,
+    name: String,
+    weight: WeightMap,
+  ): List<SymbolContour> {
+    val id = requireNotNull(SymbolFont.glyph(from, name)) { "the font has no icon '$name'" }
+    val specialization =
+      AxisSpecialization(indices.filter { it < roundnessIndex }.toSet(), fixedCoords(weight))
+    val center = from.variedOutline(id).advance.constant
+    // Icons are drawn an em wide; anything else is moved to the middle of it.
+    val shift = constant((em - center) / 2)
+    return from.symbolContours(id, specialization::specialize).map { c ->
+      if (center == em) c else c.map { FormPoint(it.x + shift, it.y) }
+    }
+  }
+
+  private fun fixedCoords(weight: WeightMap): FloatArray {
+    val moved =
+      if (weightIndex < 0) location
+      else
+        location +
+          (WEIGHT_AXIS to weight(location[WEIGHT_AXIS] ?: font.axes[weightIndex].defaultValue))
+    return font.normalize(moved)
+  }
+
+  /** Where things are placed: the animated axes at their defaults, and the rest where they are. */
+  private fun rest(weight: WeightMap): FloatArray {
+    val at = location - axes.toSet()
+    val moved =
+      if (weightIndex < 0) at
+      else at + (WEIGHT_AXIS to weight(at[WEIGHT_AXIS] ?: font.axes[weightIndex].defaultValue))
+    return font.normalize(moved) + 0f
+  }
+
+  /** `p + roundness × (q − p)`, each of the two with its own variation. */
+  private fun blend(p: AnimatedForm, q: AnimatedForm): AnimatedForm {
+    if (p == q) return p
+    val delta = q - p
+    val terms = LinkedHashMap(p.terms)
+    if (delta.constant != 0f) terms[roundnessTent] = delta.constant
+    for ((region, k) in delta.terms) if (k != 0f) terms[region + roundnessTent] = k
+    return AnimatedForm(p.constant, terms)
+  }
+
+  private fun ink(pieces: List<Piece>): Bounds =
+    pieces.flatMap { p -> p.contours.flatMap { it.flatten(rest(p.weight)) } }.bounds()
+
+  private fun List<Piece>.placed(
+    scale: Float,
+    dx: Float,
+    dy: Float,
+    role: SymbolRole,
+  ): List<Piece> {
+    val x = constant(dx)
+    val y = constant(dy)
+    fun List<SymbolContour>.placed() = map { c ->
+      c.map { FormPoint(it.x * scale + x, it.y * scale + y) }
+    }
+    fun List<SymbolTurn>.moved() = map {
+      SymbolTurn(it.angle, it.pivotX * scale + dx, it.pivotY * scale + dy)
+    }
+    return map { p ->
+      p.copy(
+        role = role,
+        contours = p.contours.placed(),
+        turns = p.turns.moved(),
+        cuts = p.cuts.map { it.copy(contours = it.contours.placed(), turns = it.turns.moved()) },
+      )
+    }
+  }
+
+  private fun List<Piece>.cutBy(cuts: List<Cut>): List<Piece> = map {
+    it.copy(cuts = it.cuts + cuts)
+  }
+
+  /** Everything within the outer edges of [pieces] or [grow] outside them, one cut per edge. */
+  private fun silhouettes(pieces: List<Piece>, grow: Float): List<Cut> {
+    val outer = pieces.flatMap { piece ->
+      val rest = rest(piece.weight)
+      piece.contours
+        .map { Triple(it, it.flatten(rest), piece) }
+        .filter { (_, polygon, _) -> polygon.signedArea() < 0 }
+    }
+    return outer.indices
+      .filter { i ->
+        // An edge inside another's shape adds nothing.
+        outer.indices.none { j ->
+          j != i &&
+            outer[i].third.turns == outer[j].third.turns &&
+            outer[i].second.isInside(outer[j].second) &&
+            (j < i || !outer[j].second.isInside(outer[i].second))
+        }
+      }
+      .map { i ->
+        val (contour, _, piece) = outer[i]
+        val edge = grown(contour, rest(piece.weight), grow)
+        Cut(listOf(edge), piece.weight, piece.turns, OUTER_EDGE)
+      }
+  }
+
+  /** [contour] with its edges moved out by [distance], as measured at [rest] and both styles. */
+  private fun grown(contour: SymbolContour, rest: FloatArray, distance: Float): SymbolContour {
+    val sharp = outwardOffsets(contour.controlPolygon(rest), distance)
+    val moves =
+      if (roundnessIndex !in indices) sharp.map { FormPoint(constant(it.x), constant(it.y)) }
+      else {
+        val round = rest.copyOf().also { it[roundnessIndex] = 1f }
+        val rounded = outwardOffsets(contour.controlPolygon(round), distance)
+        sharp.zip(rounded) { a, b ->
+          FormPoint(blend(constant(a.x), constant(b.x)), blend(constant(a.y), constant(b.y)))
+        }
+      }
+    val next = moves.iterator()
+    val nodes = mutableListOf<FormPoint>()
+    val controls = mutableListOf<FormPoint?>()
+    for (i in contour.nodes.indices) {
+      nodes += contour.nodes[i] + next.next()
+      controls += contour.controls[i]?.let { it + next.next() }
+    }
+    return SymbolContour(nodes, controls)
+  }
+
+  private fun compile(
+    contours: List<SymbolContour>,
+    weight: WeightMap,
+    allowKeys: Boolean,
+  ): VariableTextOutline {
+    val verbs = mutableListOf<Int>()
+    val coords = mutableListOf<AnimatedForm>()
+    contours.forEach { it.emit(verbs, coords) }
+    return font.assembleOutline(
+      verbs,
+      coords,
+      axes,
+      { tent -> indices.indexOf(tent.axis) to ramps(tent, weight) },
+      width = em,
+      ascender = font.unitsPerEm,
+      descender = 0,
+      pixelSize = pixelSize,
+      tolerancePixels = DEFAULT_TOLERANCE_PIXELS,
+      allowKeys = allowKeys,
+    )
+  }
+
+  /** [tent] as ramps of the symbol's axis value, which [weight] maps to the piece's own. */
+  private fun ramps(
+    tent: Tent,
+    weight: WeightMap,
+  ): Pair<Float, List<Triple<Float, Float, Float>>> {
+    if (tent.axis == roundnessIndex) {
+      val max = SymbolFont.ROUNDNESS_MAX
+      return 0f to listOf(Triple(0f, max, 1f / max))
+    }
+    val (y0, ramps) = font.tentRamps(tent)
+    if (tent.axis != weightIndex) return y0 to ramps
+    return y0 to
+      ramps.map { (knot, width, slope) ->
+        Triple((knot - weight.offset) / weight.gain, width / weight.gain, slope * weight.gain)
+      }
+  }
+
+  private fun constant(v: Float) = AnimatedForm(v, emptyMap())
+
+  private companion object {
+    const val WEIGHT_AXIS = "wght"
+    /** The gap around a badge, as a fraction of the em: 1.25 of Material's 24. */
+    const val GAP = 0.052f
+    /** How much of a badge hangs past the corner of the ink it sits on. */
+    const val OVERHANG = 0.12f
+    val OUTER_EDGE = setOf(-1)
+    const val SLASH_GLYPH = "remove"
+    /** How much longer each half of the slash is than half the minus sign. */
+    const val SLASH_EXTRA = 0.3f
+    const val SLASH_GAP = 0.083f
+    const val SEAM = 0.004f
+    val SQRT_HALF = sqrt(0.5f)
+    const val HULL_DIRECTIONS = 32
+    const val FIT_GRID = 16
+    const val FIT_STEP = 0.01f
+    const val OFF_CENTER = 1.5f
+    const val MAX_INSET = 0.7f
+  }
+}

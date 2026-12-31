@@ -61,5 +61,10 @@ package ee.schimke.flexpress.compose {
     method @KotlinOnly @androidx.compose.runtime.Composable public static void VariableFontPathWarpText(String text, ee.schimke.flexpress.VariableFont font, java.util.Map<java.lang.String,kotlin.jvm.functions.Function0<java.lang.Float>> axes, androidx.compose.ui.unit.TextUnit fontSize, androidx.compose.ui.graphics.Path path, optional androidx.compose.ui.Modifier modifier, optional kotlin.jvm.functions.Function0<java.lang.Float> offset, optional float textAnchor, optional kotlin.jvm.functions.Function1<java.lang.Integer,java.lang.Float> glyphScale, optional boolean tabularFigures, optional androidx.compose.ui.graphics.Color color, optional androidx.compose.ui.graphics.Brush? brush, optional java.util.Map<java.lang.String,java.lang.Float> location, optional java.util.Map<java.lang.String,java.lang.Float> kerningLocation);
   }
 
+  public final class VariableSymbolKt {
+    method @KotlinOnly @androidx.compose.runtime.Composable public static void VariableSymbol(ee.schimke.flexpress.Symbol symbol, ee.schimke.flexpress.SymbolFont font, java.util.Map<java.lang.String,kotlin.jvm.functions.Function0<java.lang.Float>> axes, androidx.compose.ui.unit.Dp size, String? contentDescription, optional androidx.compose.ui.Modifier modifier, optional androidx.compose.ui.graphics.Color color, optional java.util.Map<java.lang.String,java.lang.Float> location, optional kotlin.jvm.functions.Function1<ee.schimke.flexpress.SymbolLayer,androidx.compose.ui.graphics.Color> colors);
+    method @KotlinOnly @androidx.compose.runtime.Composable public static void VariableSymbol(ee.schimke.flexpress.SymbolOutline outline, java.util.Map<java.lang.String,kotlin.jvm.functions.Function0<java.lang.Float>> axes, androidx.compose.ui.unit.Dp size, String? contentDescription, optional androidx.compose.ui.Modifier modifier, optional androidx.compose.ui.graphics.Color color, optional java.util.Map<java.lang.String,java.lang.Float> location, optional kotlin.jvm.functions.Function1<ee.schimke.flexpress.SymbolLayer,androidx.compose.ui.graphics.Color> colors);
+  }
+
 }
 

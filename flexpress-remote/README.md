@@ -16,6 +16,9 @@ RemoteVariableFontText(
 )
 ```
 
+`RemoteVariableSymbol` does the same for an icon composed from Material Symbols: see
+[Symbols](../docs/symbols.md).
+
 ## Why
 
 Changing a font-variation setting at play time is expensive. The axis values can already be

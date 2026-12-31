@@ -28,7 +28,6 @@ import androidx.compose.remote.creation.compose.state.RemoteDp
 import androidx.compose.remote.creation.compose.state.RemoteFloat
 import androidx.compose.remote.creation.compose.state.RemotePaint
 import androidx.compose.remote.creation.compose.state.clamp
-import androidx.compose.remote.creation.compose.state.mad
 import androidx.compose.remote.creation.compose.state.rc
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.runtime.Composable
@@ -162,74 +161,23 @@ public fun RemoteVariableFontText(
   val pixelSize = constantPixelSize(fontSize)
 
   RemoteCanvas(modifier = modifier.width(width).height(height)) {
-    val values = outline.axes.map { axes.getValue(it) }
-    val tents = outline.tents.map { it.remote(values[it.axis]).createReference() }
     val paint = RemotePaint { this.color = color }
     val scale = fontScale(fontSize, pixelSize, outline.unitsPerEm)
     remoteCanvas.save()
     remoteCanvas.translate(0f.rf, scale * outline.ascender.toFloat())
     remoteCanvas.scale(scale, -scale)
-    when (val body = outline.body) {
-      is VariableTextOutline.Keys -> {
-        // At most one tent is above zero: tween from the default outline towards its key. The
-        // first tent's tween also draws the default outline, when none is.
-        val base = outline.path(body.base) { it }
-        if (tents.isEmpty()) {
-          drawPath(base, paint)
-        } else {
-          val keys = body.keys.map { key -> outline.path(key) { it } }
-          tents.forEachIndexed { i, scalar ->
-            val draw = { drawTweenPath(base, keys[i], scalar, 0f.rf, 1f.rf, paint) }
-            val others = tents.filterIndexed { j, _ -> j != i }
-            when {
-              i > 0 -> remoteCanvas.drawConditionally(scalar.isGreaterThan(0f.rf), draw)
-              others.isEmpty() -> draw()
-              else ->
-                remoteCanvas.drawConditionally(
-                  others.reduce { a, b -> a + b }.isLessThanOrEqualTo(0f.rf),
-                  draw,
-                )
-            }
-          }
-        }
-      }
-      is VariableTextOutline.Forms -> {
-        val state = remoteComposeCreationState
-        val regions =
-          body.regions.map { r ->
-            if (r.size == 1) tents[r[0]]
-            else r.map { tents[it] }.reduce { a, b -> a * b }.createReference()
-          }
-        val forms =
-          body.constants.indices.map { f ->
-            val terms = body.termStart[f] until body.termStart[f + 1]
-            // Each multiply-add holds two more values on the stack until the chain unwinds, so a
-            // long chain is written in parts that fit an expression's 32 tokens.
-            terms.chunked(TERMS_PER_EXPRESSION).fold(body.constants[f].rf) { sum, part ->
-              part
-                .fold(sum) { s, t -> mad(regions[body.regionOf[t]], body.coefficients[t].rf, s) }
-                .createReference()
-            }
-          }
-        val ids = forms.map { it.getFloatIdForCreationState(state) }
-        val coordinates =
-          FloatArray(body.slots.size) {
-            if (body.slots[it] < 0) body.literals[it] else ids[body.slots[it]]
-          }
-        drawPath(outline.path(coordinates) { it }, paint)
-      }
-    }
+    RemoteOutlineWriter(this, axes).draw(outline, paint)
     remoteCanvas.restore()
   }
 }
 
 /** The path of [verbs][VariableTextOutline.verbs] through [coordinates], mapped by [value]. */
 @SuppressLint("RestrictedApi")
-private inline fun VariableTextOutline.path(
+internal inline fun VariableTextOutline.path(
   coordinates: FloatArray,
+  path: RemotePath = RemotePath(),
   value: (Float) -> Float,
 ): RemotePath {
-  val path = RemotePath()
   var i = 0
   for (verb in verbs) {
     when (verb.toInt()) {

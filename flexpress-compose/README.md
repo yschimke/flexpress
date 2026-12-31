@@ -22,6 +22,9 @@ VariableFontText(
 It is the Compose UI counterpart of [`flexpress-remote`](../flexpress-remote)
 (`RemoteVariableFontText`), and uses that module's variable-font reader.
 
+`VariableSymbol` does the same for an icon composed from Material Symbols: see
+[Symbols](../docs/symbols.md).
+
 ## Why
 
 Compose text with an animated `FontVariation.Settings` builds a new `FontFamily` for every distinct

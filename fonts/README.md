@@ -1,6 +1,6 @@
 # Fonts
 
-The fonts used by Flexpress' previews and unit tests. Each is an OFL variable font from
+The fonts used by Flexpress' previews and unit tests. Each text font is an OFL variable font from
 [google/fonts](https://github.com/google/fonts), reduced with `fontTools`: `subset` to the
 characters listed, then `varLib.instancer` to pin every axis not listed to its default.
 
@@ -16,6 +16,7 @@ characters listed, then `varLib.instancer` to pin every axis not listed to its d
 | `res/raw/noto_sans.ttf` | Noto Sans | U+0020–007E | `wght`, `wdth` | [`ofl/notosans`](https://github.com/google/fonts/tree/main/ofl/notosans) |
 | `res/raw/inter.ttf` | Inter | U+0020–007E | `wght`, `opsz` | [`ofl/inter`](https://github.com/google/fonts/tree/main/ofl/inter) |
 | `res/raw/inter_tnum.ttf` | Inter, keeping its `tnum` tabular figures (its default figures are proportional) for the tabular-figures tests | U+0020–007E | `wght` | [`ofl/inter`](https://github.com/google/fonts/tree/main/ofl/inter) |
+| `res/raw/material_symbols_sharp.ttf`, `res/raw/material_symbols_rounded.ttf` | Material Symbols Sharp and Rounded 2.978, keeping the `rlig` ligatures that name the icons | 26 icons: `add`, `add_circle`, `bolt`, `bookmark`, `cancel`, `chat_bubble`, `check`, `check_circle`, `close`, `cloud`, `favorite`, `folder`, `home`, `image`, `lock`, `mail`, `notifications`, `person`, `photo_camera`, `priority_high`, `remove`, `schedule`, `settings`, `shield`, `star`, `wifi` | `FILL`, `GRAD`, `opsz`, `wght` | [`google/material-design-icons`](https://github.com/google/material-design-icons/tree/master/variablefont) |
 
 Recursive's `CRSV` and Fraunces' `WONK` are pinned: they mostly swap glyphs through GSUB feature
 variations, which the module's cmap-only layout does not apply.
@@ -27,7 +28,8 @@ reader against them.
 
 ## License & Copyright
 
-All of these fonts are licensed under the SIL Open Font License, Version 1.1; each license, with its
-copyright notice, is in [`licenses/`](licenses). The reduced fonts are Modified Versions under
+Material Symbols is licensed under the Apache License, Version 2.0; its two files here are subsets,
+otherwise unchanged. All of the other fonts are licensed under the SIL Open Font License, Version
+1.1. Each license, with its copyright notice, is in [`licenses/`](licenses). The reduced OFL fonts are Modified Versions under
 that license and keep the original name tables, as the license permits for fonts without a
 Reserved Font Name.

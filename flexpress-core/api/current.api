@@ -32,6 +32,20 @@ package ee.schimke.flexpress {
     method public ee.schimke.flexpress.AnimatedForm specialize(ee.schimke.flexpress.LinearForm form);
   }
 
+  public enum BadgeCorner {
+    enum_constant public static final ee.schimke.flexpress.BadgeCorner BottomEnd;
+    enum_constant public static final ee.schimke.flexpress.BadgeCorner BottomStart;
+    enum_constant public static final ee.schimke.flexpress.BadgeCorner TopEnd;
+    enum_constant public static final ee.schimke.flexpress.BadgeCorner TopStart;
+  }
+
+  public enum BadgeSize {
+    method @InaccessibleFromKotlin public float getScale();
+    property public float scale;
+    enum_constant public static final ee.schimke.flexpress.BadgeSize Large;
+    enum_constant public static final ee.schimke.flexpress.BadgeSize Regular;
+  }
+
   @ee.schimke.flexpress.InternalFlexpressApi public final class Contour {
     ctor public Contour(float[] xs, float[] ys, boolean[] onCurve);
     method @InaccessibleFromKotlin public boolean[] getOnCurve();
@@ -224,6 +238,122 @@ package ee.schimke.flexpress {
     property public float dy;
     property public int id;
     property public boolean rtl;
+  }
+
+  public final class Symbol {
+    ctor public Symbol(String name);
+    method public ee.schimke.flexpress.Symbol badge(ee.schimke.flexpress.Symbol badge, optional ee.schimke.flexpress.BadgeCorner corner, optional ee.schimke.flexpress.BadgeSize size, optional float x, optional float y);
+    method public ee.schimke.flexpress.Symbol badge(String badge, optional ee.schimke.flexpress.BadgeCorner corner, optional ee.schimke.flexpress.BadgeSize size, optional float x, optional float y);
+    method public ee.schimke.flexpress.Symbol containing(ee.schimke.flexpress.Symbol content);
+    method public ee.schimke.flexpress.Symbol containing(String content);
+    method public boolean equals(Object? other);
+    method public int hashCode();
+    method public ee.schimke.flexpress.Symbol inParts();
+    method public ee.schimke.flexpress.Symbol on(ee.schimke.flexpress.Symbol back, optional float scale, optional float x, optional float y);
+    method public ee.schimke.flexpress.Symbol slash();
+    method public String toString();
+    method public ee.schimke.flexpress.Symbol turning(String angle, optional Integer? part, optional Float? pivotX, optional Float? pivotY);
+  }
+
+  public final class SymbolCut {
+    ctor @ee.schimke.flexpress.InternalFlexpressApi public SymbolCut(ee.schimke.flexpress.VariableTextOutline outline, java.util.List<ee.schimke.flexpress.SymbolTurn> turns, java.util.Set<java.lang.Integer> windings);
+    method @InaccessibleFromKotlin public ee.schimke.flexpress.VariableTextOutline getOutline();
+    method @InaccessibleFromKotlin public java.util.List<ee.schimke.flexpress.SymbolTurn> getTurns();
+    method @InaccessibleFromKotlin public java.util.Set<java.lang.Integer> getWindings();
+    property public ee.schimke.flexpress.VariableTextOutline outline;
+    property public java.util.List<ee.schimke.flexpress.SymbolTurn> turns;
+    property @ee.schimke.flexpress.InternalFlexpressApi public java.util.Set<java.lang.Integer> windings;
+  }
+
+  public final class SymbolFont {
+    ctor public SymbolFont(ee.schimke.flexpress.VariableFont font, optional ee.schimke.flexpress.VariableFont? rounded);
+    method public operator boolean contains(String name);
+    method @InaccessibleFromKotlin public java.util.List<ee.schimke.flexpress.FontAxis> getAxes();
+    method @InaccessibleFromKotlin public ee.schimke.flexpress.VariableFont getFont();
+    method @InaccessibleFromKotlin public ee.schimke.flexpress.VariableFont? getRounded();
+    method public ee.schimke.flexpress.SymbolOutline outline(ee.schimke.flexpress.Symbol symbol, java.util.List<java.lang.String> axes, optional java.util.Map<java.lang.String,java.lang.Float> location, optional Float? pixelSize, optional boolean rightToLeft);
+    method public java.util.List<ee.schimke.flexpress.SymbolPart> parts(String name);
+    property public java.util.List<ee.schimke.flexpress.FontAxis> axes;
+    property public ee.schimke.flexpress.VariableFont font;
+    property public ee.schimke.flexpress.VariableFont? rounded;
+    field public static final float ROUNDNESS_MAX = 100.0f;
+  }
+
+  public final class SymbolKt {
+    property public static String ROUNDNESS_AXIS;
+    field public static final String ROUNDNESS_AXIS = "ROND";
+  }
+
+  public final class SymbolLayer {
+    ctor @ee.schimke.flexpress.InternalFlexpressApi public SymbolLayer(ee.schimke.flexpress.SymbolRole role, String icon, Integer? part, ee.schimke.flexpress.VariableTextOutline outline, java.util.List<ee.schimke.flexpress.SymbolTurn> turns, java.util.List<ee.schimke.flexpress.SymbolCut> cuts);
+    method @InaccessibleFromKotlin public java.util.List<ee.schimke.flexpress.SymbolCut> getCuts();
+    method @InaccessibleFromKotlin public String getIcon();
+    method @InaccessibleFromKotlin public ee.schimke.flexpress.VariableTextOutline getOutline();
+    method @InaccessibleFromKotlin public Integer? getPart();
+    method @InaccessibleFromKotlin public ee.schimke.flexpress.SymbolRole getRole();
+    method @InaccessibleFromKotlin public java.util.List<ee.schimke.flexpress.SymbolTurn> getTurns();
+    property public java.util.List<ee.schimke.flexpress.SymbolCut> cuts;
+    property public String icon;
+    property public ee.schimke.flexpress.VariableTextOutline outline;
+    property public Integer? part;
+    property public ee.schimke.flexpress.SymbolRole role;
+    property public java.util.List<ee.schimke.flexpress.SymbolTurn> turns;
+  }
+
+  public final class SymbolOutline {
+    ctor @ee.schimke.flexpress.InternalFlexpressApi public SymbolOutline(java.util.List<java.lang.String> axes, java.util.List<java.lang.String> angles, java.util.List<ee.schimke.flexpress.SymbolLayer> layers);
+    method @InaccessibleFromKotlin public java.util.List<java.lang.String> getAngles();
+    method @InaccessibleFromKotlin public java.util.List<java.lang.String> getAxes();
+    method @InaccessibleFromKotlin public java.util.List<ee.schimke.flexpress.SymbolLayer> getLayers();
+    property public java.util.List<java.lang.String> angles;
+    property public java.util.List<java.lang.String> axes;
+    property public java.util.List<ee.schimke.flexpress.SymbolLayer> layers;
+  }
+
+  public final class SymbolPart {
+    ctor @ee.schimke.flexpress.InternalFlexpressApi public SymbolPart(int index, float left, float top, float right, float bottom, int symmetry, Integer? inside, float pivotX, float pivotY);
+    method @InaccessibleFromKotlin public float getBottom();
+    method @InaccessibleFromKotlin public int getIndex();
+    method @InaccessibleFromKotlin public Integer? getInside();
+    method @InaccessibleFromKotlin public float getLeft();
+    method @InaccessibleFromKotlin public float getPivotX();
+    method @InaccessibleFromKotlin public float getPivotY();
+    method @InaccessibleFromKotlin public float getRight();
+    method @InaccessibleFromKotlin public int getSymmetry();
+    method @InaccessibleFromKotlin public float getTop();
+    method public String toString();
+    property public float bottom;
+    property public int index;
+    property public Integer? inside;
+    property public float left;
+    property public float pivotX;
+    property public float pivotY;
+    property public float right;
+    property public int symmetry;
+    property public float top;
+    field public static final ee.schimke.flexpress.SymbolPart.Companion Companion;
+    field public static final int ROUND = 2147483647; // 0x7fffffff
+  }
+
+  public static final class SymbolPart.Companion {
+    property public static int ROUND;
+  }
+
+  public enum SymbolRole {
+    enum_constant public static final ee.schimke.flexpress.SymbolRole Badge;
+    enum_constant public static final ee.schimke.flexpress.SymbolRole Base;
+    enum_constant public static final ee.schimke.flexpress.SymbolRole Inset;
+    enum_constant public static final ee.schimke.flexpress.SymbolRole Slash;
+  }
+
+  public final class SymbolTurn {
+    ctor @ee.schimke.flexpress.InternalFlexpressApi public SymbolTurn(String angle, float pivotX, float pivotY);
+    method @InaccessibleFromKotlin public String getAngle();
+    method @InaccessibleFromKotlin public float getPivotX();
+    method @InaccessibleFromKotlin public float getPivotY();
+    property public String angle;
+    property public float pivotX;
+    property public float pivotY;
   }
 
   @ee.schimke.flexpress.InternalFlexpressApi public final class Tent {

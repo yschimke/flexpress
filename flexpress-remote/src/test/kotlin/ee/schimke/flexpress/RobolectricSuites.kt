@@ -142,6 +142,17 @@ val SimplifiedOutlineTest by testSuite {
   )
 }
 
+val RemoteSymbolTest by testSuite {
+  robolectricTestSuite<RemoteSymbolTestContent>(
+    "API 35",
+    testConfig =
+      TestConfig.robolectric {
+        sdk = 35
+        qualifiers = "w400dp-h200dp-xhdpi"
+      },
+  )
+}
+
 val SizzleReelRecorder by testSuite {
   robolectricTestSuite<SizzleReelRecorderContent>(
     "API 35",
