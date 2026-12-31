@@ -38,25 +38,32 @@ internal fun VariableTextOutline.awtPath(values: Map<out SymbolAttribute, Float>
   return path
 }
 
-private fun List<SymbolTurn>.transform(em: Int, values: Map<out SymbolAttribute, Float>) =
+private fun List<SymbolMove>.transform(em: Int, values: Map<out SymbolAttribute, Float>) =
   AffineTransform().also { t ->
     forEach {
-      t.rotate(
-        Math.toRadians(it.degrees(values[it.by] ?: 0f).toDouble()),
-        it.pivotX.toDouble(),
-        em - it.pivotY.toDouble(),
-      )
+      val amount = it.amount(values[it.by] ?: 0f).toDouble()
+      val x = it.x.toDouble()
+      val y = em - it.y.toDouble()
+      when (it.motion) {
+        SymbolMotion.Turn -> t.rotate(Math.toRadians(amount), x, y)
+        SymbolMotion.Slide -> t.translate(it.x * amount, -it.y * amount)
+        SymbolMotion.Grow -> {
+          t.translate(x, y)
+          t.scale(amount, amount)
+          t.translate(-x, -y)
+        }
+      }
     }
   }
 
 /** The area [this] fills at [values], cuts taken out and turns applied. */
 internal fun SymbolLayer.area(values: Map<out SymbolAttribute, Float>): Area {
   val em = outline.ascender
-  val area = Area(turns.transform(em, values).createTransformedShape(outline.awtPath(values)))
+  val area = Area(moves.transform(em, values).createTransformedShape(outline.awtPath(values)))
   for (cut in cuts) {
-    area.subtract(
-      Area(cut.turns.transform(em, values).createTransformedShape(cut.outline.awtPath(values))),
-    )
+    val region =
+      Area(cut.moves.transform(em, values).createTransformedShape(cut.outline.awtPath(values)))
+    if (cut.keeps) area.intersect(region) else area.subtract(region)
   }
   return area
 }

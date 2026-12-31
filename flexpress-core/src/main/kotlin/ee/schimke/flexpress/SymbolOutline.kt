@@ -30,14 +30,14 @@ public class SymbolOutline
 constructor(
   /** The animated axes, in the order each outline takes them. */
   public val axes: List<SymbolAxis>,
-  /** The animated angles and times. */
+  /** The animated angles, times, levels and headings. */
   public val angles: List<SymbolAttribute>,
   /** What to draw, from the back to the front. */
   public val layers: List<SymbolLayer>,
 )
 
 /**
- * One filled shape of a [SymbolOutline]: [outline] turned by [turns], except inside any of [cuts].
+ * One filled shape of a [SymbolOutline]: [outline] moved by [moves], except inside any of [cuts].
  */
 public class SymbolLayer
 @InternalFlexpressApi
@@ -48,37 +48,55 @@ constructor(
   /** Which of the icon's [SymbolFont.parts] this is, or null when it is all of them. */
   public val part: Int?,
   public val outline: VariableTextOutline,
-  public val turns: List<SymbolTurn>,
+  public val moves: List<SymbolMove>,
   public val cuts: List<SymbolCut>,
 )
 
-/** A region left out of a [SymbolLayer]: the inside of [outline], turned by [turns] of its own. */
+/**
+ * A region left out of a [SymbolLayer]: the inside of [outline], moved by [moves] of its own. Where
+ * it [keeps], it is the only region drawn instead.
+ */
 public class SymbolCut
 @InternalFlexpressApi
 constructor(
   public val outline: VariableTextOutline,
-  public val turns: List<SymbolTurn>,
+  public val moves: List<SymbolMove>,
   /** The winding numbers there are inside [outline]: -1, 1 or both. Outside it is 0. */
   @InternalFlexpressApi public val windings: Set<Int>,
+  public val keeps: Boolean = false,
 )
 
+/** How a [SymbolMove] moves what it applies to, by its amount. */
+public enum class SymbolMotion {
+  /** Clockwise about the move's point, by the amount in degrees. */
+  Turn,
+  /** Along the move's vector, the amount times its length. */
+  Slide,
+  /** To the amount times its size, about the move's point. The amount is above 0. */
+  Grow,
+}
+
 /**
- * A clockwise turn about ([pivotX], [pivotY]), in font units with y up, by [scale] times the value
- * of [by] plus [offset], in degrees. In a list, the first is the outermost.
+ * A [motion] that follows [by]: its amount is [scale] times that attribute's value plus [offset],
+ * kept between [least] and [most]. [x] and [y] are its point or vector, in font units with y up. In
+ * a list, the first is the outermost.
  */
-public class SymbolTurn
+public class SymbolMove
 @InternalFlexpressApi
 constructor(
-  /** The angle or time it follows. */
+  /** The angle, time, level or heading it follows. */
   public val by: SymbolAttribute,
-  public val pivotX: Float,
-  public val pivotY: Float,
-  /** Degrees for each unit of the value: 1 for an angle, 30 for the hours of an hour hand. */
+  public val motion: SymbolMotion,
+  public val x: Float,
+  public val y: Float,
+  /** The amount for each unit of the value: 1 for an angle, 30 for the hours of an hour hand. */
   public val scale: Float = 1f,
   public val offset: Float = 0f,
+  public val least: Float = Float.NEGATIVE_INFINITY,
+  public val most: Float = Float.POSITIVE_INFINITY,
 ) {
-  /** The turn, in degrees, where [by]'s value is [value]. */
-  public fun degrees(value: Float): Float = value * scale + offset
+  /** The amount where [by]'s value is [value]. */
+  public fun amount(value: Float): Float = (value * scale + offset).coerceIn(least, most)
 }
 
 /**
@@ -140,8 +158,8 @@ public class SymbolFont(
 
   /**
    * [symbol] worked out for animating [axes], the others held at [location]. They can be any of the
-   * font's axes, any angle the symbol is [turning][Symbol.turning] by and any time it is
-   * [showing][Symbol.showingTime]. A badge or inset is a little bolder than its place in the font's
+   * font's axes, any angle the symbol is [turning][Symbol.turning] by and any time, level or
+   * heading it is showing. A badge or inset is a little bolder than its place in the font's
    * weights, so that it stays legible at its smaller size.
    *
    * With [pixelSize], the size in pixels the symbol will be drawn at, the outlines are simplified
@@ -186,20 +204,22 @@ private data class Piece(
   val contours: List<SymbolContour>,
   val weight: WeightMap,
   val part: Int? = null,
-  val turns: List<SymbolTurn> = emptyList(),
+  val moves: List<SymbolMove> = emptyList(),
   val cuts: List<Cut> = emptyList(),
 )
 
 /**
- * A region taken out of a piece, following the weight and turns of the piece it comes from. With
- * [part] it is that part of the same base icon, and turns when the part does.
+ * A region taken out of a piece, following the weight and moves of the piece it comes from. With
+ * [part] it is that part of the same base icon, and moves when the part does.
  */
 private data class Cut(
   val contours: List<SymbolContour>,
   val weight: WeightMap,
-  val turns: List<SymbolTurn>,
+  val moves: List<SymbolMove>,
   val windings: Set<Int>,
   val part: Int? = null,
+  /** Whether this is the only region left instead. */
+  val keeps: Boolean = false,
 )
 
 /**
@@ -258,7 +278,7 @@ private class SymbolLayout(
         if (it is SymbolAxis) it.tag !in tags else it !in turned
       }
     require(unknown.isEmpty()) {
-      "$unknown are neither the font's axes, $tags, nor angles the symbol turns by, $turned"
+      "$unknown are neither the font's axes, $tags, "
     }
     return SymbolOutline(
       animated,
@@ -269,9 +289,14 @@ private class SymbolLayout(
           piece.icon,
           piece.part,
           compile(piece.contours, piece.weight, allowKeys = true),
-          piece.turns,
+          piece.moves,
           piece.cuts.map {
-            SymbolCut(compile(it.contours, it.weight, allowKeys = false), it.turns, it.windings)
+            SymbolCut(
+              compile(it.contours, it.weight, allowKeys = false),
+              it.moves,
+              it.windings,
+              it.keeps,
+            )
           },
         )
       },
@@ -290,6 +315,8 @@ private class SymbolLayout(
         build(node.base, weight, scale).flatMap { if (it.splits) split(it) else listOf(it) }
       is SymbolNode.Turned -> turned(node, build(node.base, weight, scale))
       is SymbolNode.Telling -> telling(node, build(node.base, weight, scale))
+      is SymbolNode.Levelled -> levelled(node, build(node.base, weight, scale).single())
+      is SymbolNode.Headed -> headed(node, build(node.base, weight, scale))
       is SymbolNode.Slashed -> slashed(build(node.base, weight, scale), weight)
       is SymbolNode.Badged -> {
         val base = build(node.base, weight, scale)
@@ -341,7 +368,7 @@ private class SymbolLayout(
   private fun Piece.cut(): Cut {
     val windings =
       symbols.partsOf(icon).filter { part == null || it.part.index == part }.map { it.winding }
-    return Cut(contours, weight, turns, windings.toSet())
+    return Cut(contours, weight, moves, windings.toSet())
   }
 
   private val Piece.splits: Boolean
@@ -369,23 +396,24 @@ private class SymbolLayout(
 
   private fun turned(node: SymbolNode.Turned, base: List<Piece>): List<Piece> {
     turned += node.angle
-    // The first icon drawn is the one whose parts are meant.
-    val icon = base.first { it.role == SymbolRole.Base }.icon
     val part =
       node.part?.let {
+        // The first icon drawn is the one whose parts are meant.
+        val icon = base.first { piece -> piece.splits || piece.part != null }.icon
         requireNotNull(symbols.parts(icon).getOrNull(it)) { "'$icon' has no part $it" }
       }
     val turn =
-      SymbolTurn(
+      SymbolMove(
         node.angle,
+        SymbolMotion.Turn,
         em * (node.pivotX ?: part?.pivotX ?: 0.5f),
         em * (1 - (node.pivotY ?: part?.pivotY ?: 0.5f)),
       )
     if (part != null) return base.apart().turn(part.index, turn)
     return base.map { piece ->
       piece.copy(
-        turns = listOf(turn) + piece.turns,
-        cuts = piece.cuts.map { it.copy(turns = listOf(turn) + it.turns) },
+        moves = listOf(turn) + piece.moves,
+        cuts = piece.cuts.map { it.copy(moves = listOf(turn) + it.moves) },
       )
     }
   }
@@ -398,7 +426,7 @@ private class SymbolLayout(
    */
   private fun List<Piece>.turn(
     part: Int,
-    turn: SymbolTurn,
+    turn: SymbolMove,
     reshape: (SymbolContour, WeightMap) -> SymbolContour = { contour, _ -> contour },
   ): List<Piece> = map { piece ->
     val cuts =
@@ -407,21 +435,21 @@ private class SymbolLayout(
         else
           cut.copy(
             contours = cut.contours.map { reshape(it, cut.weight) },
-            turns = listOf(turn) + cut.turns,
+            moves = listOf(turn) + cut.moves,
           )
       }
     if (piece.role != SymbolRole.Base || piece.part != part) piece.copy(cuts = cuts)
     else
       piece.copy(
         contours = piece.contours.map { reshape(it, piece.weight) },
-        turns = listOf(turn) + piece.turns,
+        moves = listOf(turn) + piece.moves,
         cuts = cuts,
       )
   }
 
   private fun telling(node: SymbolNode.Telling, base: List<Piece>): List<Piece> {
     turned += node.time
-    val icon = base.first { it.role == SymbolRole.Base }.icon
+    val icon = base.first().icon
     val hands =
       symbols.partsOf(icon).mapNotNull { group -> group.hand?.let { group.part.index to it } }
     require(hands.isNotEmpty()) { "'$icon' has no clock hands" }
@@ -429,7 +457,8 @@ private class SymbolLayout(
     return hands.fold(base.apart()) { pieces, (part, hand) ->
       val hour = hand.hand == ClockHand.Hour
       val rate = if (hour) HOUR_DEGREES else MINUTE_DEGREES
-      val turn = SymbolTurn(node.time, hand.pivot.x, hand.pivot.y, rate, -hand.rest)
+      val turn =
+        SymbolMove(node.time, SymbolMotion.Turn, hand.pivot.x, hand.pivot.y, rate, -hand.rest)
       val spare = if (hour) hand.length - minute.length * HOUR_LENGTH else 0f
       if (spare <= 0) pieces.turn(part, turn)
       else
@@ -437,6 +466,238 @@ private class SymbolLayout(
           hand.shortened(contour, spare, rest(weight))
         }
     }
+  }
+
+  private fun headed(node: SymbolNode.Headed, base: List<Piece>): List<Piece> {
+    turned += node.heading
+    val pointer = POINTERS[node.base.name]
+    val part = pointer?.part?.let { symbols.parts(node.base.name).getOrNull(it) }
+    val move =
+      SymbolMove(
+        node.heading,
+        SymbolMotion.Turn,
+        em * (part?.pivotX ?: 0.5f),
+        em * (1 - (part?.pivotY ?: 0.5f)),
+        offset = -(pointer?.drawn ?: 0f),
+      )
+    return if (part != null) base.apart().turn(part.index, move)
+    else base.map { it.copy(moves = listOf(move) + it.moves) }
+  }
+
+  /** [piece], a whole icon, with the level it shows: see [Symbol.showingLevel]. */
+  private fun levelled(node: SymbolNode.Levelled, piece: Piece): List<Piece> {
+    turned += node.level
+    val scale = LEVEL_SCALES[piece.icon]
+    scale?.needle?.let {
+      return needled(node, piece, it)
+    }
+    // Where the level reaches is the same whatever moves, so it has to fit every size there is.
+    val places = extremes(piece.weight)
+    fun List<Piece>.polygons() = flatMap { p ->
+      p.contours.flatMap { c -> places.map { c.flatten(it) } }
+    }
+    val openings = if (scale?.lights == true) emptyList() else openings(piece)
+    val filled = openings.isNotEmpty()
+    val (still, rising) =
+      if (filled) listOf(piece) to openings
+      else if (scale == null || scale.still == 0) emptyList<Piece>() to listOf(piece)
+      else split(piece).partition { it.part!! < scale.still }
+    val shape = rising.polygons()
+    val box = shape.flatten().bounds()
+    val direction =
+      node.direction
+        ?: scale?.direction
+        ?: if (box.width > box.height * WIDE) LevelDirection.Right else LevelDirection.Up
+    val reaches = reaches(node.level, direction, shape, scale)
+    val lit = rising.flatMap { p ->
+      reaches.map { p.copy(role = SymbolRole.Level, cuts = p.cuts + it) }
+    }
+    return if (filled) still + lit
+    else still + rising.map { it.copy(role = SymbolRole.Track) } + lit
+  }
+
+  /** The dial [piece] with its needle turned from one end of its [sweep] to the other. */
+  private fun needled(node: SymbolNode.Levelled, piece: Piece, sweep: Needle): List<Piece> {
+    val group = symbols.partsOf(piece.icon)[sweep.part]
+    val shape = piece.contours[group.contours.single()].flatten(rest(piece.weight))
+    // It turns about the middle of its hub, which is as far from its edges as it gets.
+    val box = shape.bounds()
+    val hub =
+      (0..NEEDLE_GRID)
+        .flatMap { i ->
+          (0..NEEDLE_GRID).map { j ->
+            Point(box.left + box.width * i / NEEDLE_GRID, box.bottom + box.height * j / NEEDLE_GRID)
+          }
+        }
+        .filter { shape.encloses(it) }
+        .maxBy { shape.distanceTo(it) }
+    val tip = shape.maxBy { (it - hub).length } - hub
+    val drawn = Math.toDegrees(kotlin.math.atan2(tip.x, tip.y).toDouble()).toFloat()
+    val move = move(node.level, SymbolMotion.Turn, hub, sweep.from - drawn, sweep.to - drawn)
+    val spare = 1 - sweep.size
+    return apart(piece).turn(sweep.part, move) { contour, _ ->
+      contour.map { it * sweep.size + FormPoint(constant(hub.x * spare), constant(hub.y * spare)) }
+    }
+  }
+
+  /** A move that goes [from] one amount [to] another as [level] goes over its range. */
+  private fun move(
+    level: SymbolLevel,
+    motion: SymbolMotion,
+    at: Point,
+    from: Float,
+    to: Float,
+    least: Float = minOf(from, to),
+    most: Float = maxOf(from, to),
+  ): SymbolMove {
+    val scale = (to - from) / (level.range.endInclusive - level.range.start)
+    val offset = from - level.range.start * scale
+    return SymbolMove(level, motion, at.x, at.y, scale, offset, least, most)
+  }
+
+  /**
+   * The region [level] has reached of [shape], as the regions to keep of it, together. Going round
+   * takes two: a half turn each.
+   */
+  private fun reaches(
+    level: SymbolLevel,
+    direction: LevelDirection,
+    shape: List<List<Point>>,
+    scale: LevelScale?,
+  ): List<List<Cut>> {
+    val points = shape.flatten()
+    val box = points.bounds()
+    val start = scale?.start ?: 0f
+    fun keep(contour: List<Point>, controls: List<Point?>, vararg moves: SymbolMove): Cut {
+      fun form(p: Point) = FormPoint(constant(p.x), constant(p.y))
+      val outline = SymbolContour(contour.map(::form), controls.map { it?.let(::form) })
+      return Cut(listOf(outline), WeightMap(1f), moves.toList(), OUTER_EDGE, keeps = true)
+    }
+    /** Everything behind the line through [at] across [along]. */
+    fun behind(at: Point, along: Point, vararg moves: SymbolMove): Cut {
+      val far = em * BEYOND
+      val side = Point(-along.y, along.x) * far
+      val back = along * -far
+      return keep(
+        listOf(at - side, at - side + back, at + side + back, at + side),
+        List(4) { null },
+        *moves,
+      )
+    }
+    fun rising(at: Point, along: Point, length: Float) =
+      listOf(
+        listOf(
+          behind(at, along, move(level, SymbolMotion.Slide, along, length * start, length)),
+        ),
+      )
+    return when (direction) {
+      LevelDirection.Up -> rising(Point(0f, box.bottom), Point(0f, 1f), box.height)
+      LevelDirection.Down -> rising(Point(0f, box.top), Point(0f, -1f), box.height)
+      LevelDirection.Left -> rising(Point(box.right, 0f), Point(-1f, 0f), box.width)
+      LevelDirection.Right -> rising(Point(box.left, 0f), Point(1f, 0f), box.width)
+      LevelDirection.Outward -> {
+        val from = scale?.source ?: Point(0.5f, 0f)
+        val source = Point(box.left + box.width * from.x, box.bottom + box.height * from.y)
+        val near =
+          if (shape.any { it.encloses(source) }) 0f else shape.minOf { it.distanceTo(source) }
+        val far = points.maxOf { (it - source).length } * 1.001f
+        val step = 2 * Math.PI / CIRCLE_CURVES
+        fun around(angle: Double, radius: Float) =
+          source +
+            Point(kotlin.math.sin(angle).toFloat(), kotlin.math.cos(angle).toFloat()) * radius
+        val bend = (far / kotlin.math.cos(step / 2)).toFloat()
+        val least = maxOf(near / far, SMALLEST)
+        listOf(
+          listOf(
+            keep(
+              List(CIRCLE_CURVES) { around(step * it, far) },
+              List(CIRCLE_CURVES) { around(step * (it + 0.5), bend) },
+              move(level, SymbolMotion.Grow, source, least, 1f),
+            ),
+          ),
+        )
+      }
+      LevelDirection.Around -> {
+        // Half planes to the right and left of the middle.
+        val right = Point(-1f, 0f)
+        val left = Point(1f, 0f)
+        val seam = em * AROUND_SEAM
+        /** One whose edge comes in, all but at once, when the level passes [from]. */
+        fun half(side: Point, from: Float, over: Float): Cut {
+          val steep = (over + 2 * seam) / AROUND_SNAP
+          val span = level.range.endInclusive - level.range.start
+          val zero = level.range.start + from * span
+          val scale = steep / span
+          val offset = -2 * seam - zero * scale
+          val move =
+            SymbolMove(
+              level,
+              SymbolMotion.Slide,
+              side.x,
+              side.y,
+              scale,
+              offset,
+              -2 * seam,
+              over,
+            )
+          return behind(box.center, side, move)
+        }
+        fun turning(over: Float, least: Float, most: Float) =
+          behind(
+            box.center + right * over,
+            right,
+            move(level, SymbolMotion.Turn, box.center, -180f, 180f, least, most),
+          )
+        // Neither shows a sliver along the middle before its turn, nor is there a seam after.
+        listOf(
+          listOf(half(right, 0f, 0f), turning(0f, -180f, 0f)),
+          listOf(half(left, 0.5f, seam), turning(seam, 0f, 180f)),
+        )
+      }
+    }
+  }
+
+  /** The openings of [piece], a whole icon, filled up to the middle of the lines round them. */
+  private fun openings(piece: Piece): List<Piece> {
+    val rest = rest(piece.weight)
+    val groups = symbols.partsOf(piece.icon).filter { it.part.inside == null }
+    val holes =
+      groups
+        .flatMap { it.contours }
+        .filter { it in piece.contours.indices }
+        .map { piece.contours[it] }
+        .map { it to it.flatten(rest).signedArea() }
+    val largest = holes.maxOfOrNull { it.second } ?: return emptyList()
+    if (largest < em * em * OPENING) return emptyList()
+    val filling =
+      holes
+        .filter { it.second > largest * SAME_OPENING }
+        .map { (hole, _) -> grown(hole.reversed(), rest, em * SEAM * 2) }
+    // What is in an opening stays clear of what fills it.
+    val inside =
+      split(piece)
+        .filter { p -> symbols.parts(piece.icon)[p.part!!].inside != null }
+        .flatMap { p ->
+          p.contours
+            .map { if (it.flatten(rest).signedArea() > 0) it.reversed() else it }
+            .map { Cut(listOf(grown(it, rest, gap / 2)), piece.weight, emptyList(), OUTER_EDGE) }
+        }
+    return listOf(piece.copy(contours = filling, cuts = inside))
+  }
+
+  /** [rest], and both ends of each of the font's axes that is animated. */
+  private fun extremes(weight: WeightMap): List<FloatArray> {
+    val rest = rest(weight)
+    return listOf(rest) +
+      indices
+        .filter { it < roundnessIndex && font.axes[it].tag != FILL_AXIS }
+        .flatMap { i ->
+          val axis = font.axes[i]
+          listOf(axis.minValue, axis.maxValue).map { value ->
+            val at = if (axis.tag == WEIGHT_AXIS) weight(value) else value
+            rest.copyOf().also { it[i] = font.normalize(mapOf(axis.tag to at))[i] }
+          }
+        }
   }
 
   /**
@@ -480,9 +741,10 @@ private class SymbolLayout(
     val (size, x, y) = fit(outline, opening, gap / scale)
     val content =
       build(node.content, weight.at(size), scale * size).placed(size, x, y, SymbolRole.Inset)
+    // A level is part of the icon it fills, not a hole of its own.
+    val holes = content.filter { it.role != SymbolRole.Level }
     // Where the container is filled the content is a hole in it; elsewhere the content is filled.
-    return listOf(container).cutBy(content.map { it.cut() }) +
-      content.cutBy(listOf(container.cut()))
+    return listOf(container).cutBy(holes.map { it.cut() }) + content.cutBy(listOf(container.cut()))
   }
 
   /** The largest scale and the offsets that put [shape] in [opening], [margin] from its edge. */
@@ -595,7 +857,7 @@ private class SymbolLayout(
     }
   }
 
-  /** Each contour of [a] with the one of [b] that turns the same way and is closest to it. */
+  /** Each contour of [a] with the one of [b] that moves the same way and is closest to it. */
   private fun pair(
     a: List<SymbolContour>,
     b: List<SymbolContour>,
@@ -676,17 +938,22 @@ private class SymbolLayout(
     fun List<SymbolContour>.placed() = map { c ->
       c.map { FormPoint(it.x * scale + x, it.y * scale + y) }
     }
-    fun List<SymbolTurn>.moved() = map {
-      SymbolTurn(it.by, it.pivotX * scale + dx, it.pivotY * scale + dy, it.scale, it.offset)
+    fun List<SymbolMove>.moved() = map {
+      // A distance has no place.
+      val at = if (it.motion == SymbolMotion.Slide) Point(0f, 0f) else Point(dx, dy)
+      val px = it.x * scale + at.x
+      val py = it.y * scale + at.y
+      SymbolMove(it.by, it.motion, px, py, it.scale, it.offset, it.least, it.most)
     }
     return map { p ->
+      val shows = p.role == SymbolRole.Level || p.role == SymbolRole.Track
       p.copy(
-        role = role,
+        role = if (shows) p.role else role,
         contours = p.contours.placed(),
-        turns = p.turns.moved(),
+        moves = p.moves.moved(),
         cuts =
           p.cuts.map {
-            it.copy(contours = it.contours.placed(), turns = it.turns.moved(), part = null)
+            it.copy(contours = it.contours.placed(), moves = it.moves.moved(), part = null)
           },
       )
     }
@@ -709,7 +976,7 @@ private class SymbolLayout(
         // An edge inside another's shape adds nothing.
         outer.indices.none { j ->
           j != i &&
-            outer[i].third.turns == outer[j].third.turns &&
+            outer[i].third.moves == outer[j].third.moves &&
             outer[i].second.isInside(outer[j].second) &&
             (j < i || !outer[j].second.isInside(outer[i].second))
         }
@@ -717,7 +984,7 @@ private class SymbolLayout(
       .map { i ->
         val (contour, _, piece) = outer[i]
         val edge = grown(contour, rest(piece.weight), grow)
-        Cut(listOf(edge), piece.weight, piece.turns, OUTER_EDGE)
+        Cut(listOf(edge), piece.weight, piece.moves, OUTER_EDGE)
       }
   }
 
@@ -801,6 +1068,21 @@ private class SymbolLayout(
     const val SLASH_EXTRA = 0.3f
     const val SLASH_GAP = 0.083f
     const val SEAM = 0.004f
+    /** An opening this many times as wide as high fills from the left rather than from below. */
+    const val WIDE = 1.6f
+    /** The least area of an opening worth filling, as a fraction of the em's. */
+    const val OPENING = 0.03f
+    /** Openings at least this fraction of the largest are filled with it. */
+    const val SAME_OPENING = 0.25f
+    const val NEEDLE_GRID = 40
+    const val BEYOND = 3f
+    const val CIRCLE_CURVES = 12
+    /** How far the second half of a level going round reaches over the first. */
+    const val AROUND_SEAM = 0.01f
+    /** The part of the range in which a half going round appears. */
+    const val AROUND_SNAP = 0.001f
+    /** What grows cannot start from nothing. */
+    const val SMALLEST = 0.001f
     val SQRT_HALF = sqrt(0.5f)
     const val HULL_DIRECTIONS = 32
     const val FIT_GRID = 16

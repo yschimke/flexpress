@@ -36,12 +36,15 @@ import androidx.compose.ui.unit.dp
 import ee.schimke.composeai.preview.AnimatedPreview
 import ee.schimke.flexpress.BadgeCorner
 import ee.schimke.flexpress.BadgeSize
+import ee.schimke.flexpress.LevelDirection
 import ee.schimke.flexpress.Symbol
 import ee.schimke.flexpress.SymbolAngle
 import ee.schimke.flexpress.SymbolAttribute
 import ee.schimke.flexpress.SymbolAxis
 import ee.schimke.flexpress.SymbolFont
+import ee.schimke.flexpress.SymbolHeading
 import ee.schimke.flexpress.SymbolLayer
+import ee.schimke.flexpress.SymbolLevel
 import ee.schimke.flexpress.SymbolRole
 import ee.schimke.flexpress.SymbolTime
 import ee.schimke.flexpress.materialsymbols.MaterialSymbols
@@ -74,9 +77,9 @@ private fun Icon(
   VariableSymbol(
     symbol,
     font,
-    axes,
     48.dp,
     contentDescription = null,
+    axes = axes,
     location = location,
     colors = ::colorOf,
   )
@@ -142,6 +145,55 @@ fun SymbolCompositionsPreview() {
               ) + time,
             )
           }
+        }
+      }
+    }
+  }
+}
+
+/** A row for each icon that shows a level or heading, from empty to full. */
+@Preview(backgroundColor = 0xffffffff, showBackground = true)
+@Composable
+fun SymbolReadingsPreview() {
+  val font = rememberMaterialSymbols()
+  val level = SymbolLevel(0f..100f)
+  val levels =
+    listOf(
+        MaterialSymbols.BatteryAndroid0,
+        MaterialSymbols.HumidityLow,
+        MaterialSymbols.Thermometer,
+        MaterialSymbols.Star,
+        MaterialSymbols.SignalWifi0Bar,
+        MaterialSymbols.Wifi,
+        MaterialSymbols.SignalCellularAlt,
+        MaterialSymbols.VolumeUp,
+        MaterialSymbols.Speed,
+      )
+      .map { it.showingLevel(level) } +
+      MaterialSymbols.Circle.showingLevel(level, LevelDirection.Around)
+  val pointers = listOf(MaterialSymbols.AssistantNavigation, MaterialSymbols.NearMe)
+  Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    for (symbol in levels + pointers.map { it.showingHeading() }) {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (percent in listOf(0f, 20f, 40f, 60f, 80f, 100f)) {
+          VariableSymbol(
+            symbol,
+            font,
+            40.dp,
+            contentDescription = null,
+            location =
+              mapOf(
+                SymbolAxis.Roundness to 100f,
+                if (symbol in levels) level to percent else SymbolHeading() to percent * 3,
+              ),
+            colors = {
+              when (it.role) {
+                SymbolRole.Level -> parts[2]
+                SymbolRole.Track -> ink.copy(alpha = 0.2f)
+                else -> ink
+              }
+            },
+          )
         }
       }
     }

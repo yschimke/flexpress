@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,6 +41,7 @@ import ee.schimke.flexpress.SymbolAxis
 import ee.schimke.flexpress.SymbolRole
 import ee.schimke.flexpress.materialSymbols
 import ee.schimke.flexpress.materialsymbols.MaterialSymbols
+import java.time.LocalTime
 import kotlin.math.roundToInt
 
 /** [VariableSymbol] redraws as an attribute moves, colors each layer and does nothing else. */
@@ -49,12 +51,18 @@ internal class VariableSymbolTestContent :
       object : JUnit4RulesContext() {
         val composeRule = rule(createAndroidComposeRule<ComponentActivity>())
 
-        /** How many pixels of the symbol are red, and how many green. */
-        fun ink(): Pair<Int, Int> {
+        fun capture(): Bitmap {
           composeRule.waitForIdle()
           val root = composeRule.activity.window.decorView
           val whole = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
           composeRule.runOnUiThread { root.draw(Canvas(whole)) }
+          return whole
+        }
+
+        /** How many pixels of the symbol are red, and how many green. */
+        fun ink(): Pair<Int, Int> {
+          composeRule.waitForIdle()
+          val whole = capture()
           val box = composeRule.onNodeWithTag("symbol").fetchSemanticsNode().boundsInWindow
           val width = box.width.roundToInt()
           val pixels = IntArray(width * box.height.roundToInt())
@@ -90,10 +98,10 @@ internal class VariableSymbolTestContent :
                   MaterialSymbols.Notifications.turning(SymbolAngle("bell"))
                     .badge(MaterialSymbols.AddCircle),
                   materialSymbols,
-                  mapOf(attribute to { value }),
                   48.dp,
                   contentDescription = "Alerts",
                   modifier = Modifier.testTag("symbol"),
+                  axes = mapOf(attribute to { value }),
                   location = mapOf(SymbolAxis.Roundness to 50f),
                   colors = { if (it.role == SymbolRole.Badge) Color.Red else Color.Green },
                 )
@@ -114,10 +122,65 @@ internal class VariableSymbolTestContent :
           }
         }
 
+        test("a level fills up as its value rises") {
+          var value by mutableFloatStateOf(0f)
+          composeRule.setContent {
+            Box(Modifier.background(Color.Black)) {
+              VariableSymbol(
+                MaterialSymbols.BatteryAndroid0.showingLevel(0f..100f),
+                materialSymbols,
+                48.dp,
+                contentDescription = "Battery",
+                modifier = Modifier.testTag("symbol"),
+                value = { value },
+                colors = { if (it.role == SymbolRole.Level) Color.Red else Color.Green },
+              )
+            }
+          }
+          val filled =
+            listOf(0f, 50f, 100f).map {
+              value = it
+              ink().first
+            }
+          assertThat(filled[0]).isEqualTo(0)
+          assertThat(filled[1] * 2f / filled[2]).isWithin(0.1f).of(1f)
+        }
+
+        test("a clock without a time shows the time of day") {
+          val clock = MaterialSymbols.Schedule.showingTime()
+          fun hours() = LocalTime.now().let { it.hour + it.minute / 60f }
+          var fixed by mutableStateOf<Float?>(null)
+          composeRule.setContent {
+            Box(Modifier.background(Color.Black)) {
+              VariableSymbol(
+                clock,
+                materialSymbols,
+                48.dp,
+                contentDescription = null,
+                modifier = Modifier.testTag("symbol"),
+                color = Color.White,
+                value = fixed?.let { { it } },
+              )
+            }
+          }
+          // The minute may change between the two, but not twice.
+          val same =
+            (1..3).any {
+              fixed = null
+              val now = capture()
+              fixed = hours()
+              now.sameAs(capture())
+            }
+          assertThat(same).isTrue()
+          val now = capture()
+          fixed = hours() + 3
+          assertThat(now.sameAs(capture())).isFalse()
+        }
+
         test("an attribute without a value is an error") {
           val outline = materialSymbols.outline(badged, listOf(SymbolAxis.Weight))
           val error = runCatching {
-            composeRule.setContent { VariableSymbol(outline, emptyMap(), 48.dp, null) }
+            composeRule.setContent { VariableSymbol(outline, 48.dp, null) }
           }
           assertThat(error.exceptionOrNull()).hasMessageThat().contains("wght")
         }

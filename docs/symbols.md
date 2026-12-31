@@ -17,15 +17,16 @@ MaterialSymbols.Favorite.on(MaterialSymbols.PhotoCamera, scale = 0.6f, x = 0.25f
 val gear = SymbolAngle("gear")
 MaterialSymbols.Settings.turning(gear).badge(MaterialSymbols.Bolt) // the gear turns, the badge stays upright
 
-val time = SymbolTime()
-MaterialSymbols.Schedule.showingTime(time)
+MaterialSymbols.Schedule.showingTime()
+MaterialSymbols.BatteryAndroid0.showingLevel(0f..100f)
 
 // Remote Compose: played by the document, from any RemoteFloats.
-RemoteVariableSymbol(
-  alerts, font, mapOf(SymbolAxis.Weight to weight, SymbolAxis.Roundness to roundness), size = 48.rdp)
+RemoteVariableSymbol(alerts, font, 48.rdp,
+  axes = mapOf(SymbolAxis.Weight to weight, SymbolAxis.Roundness to roundness))
 
 // Compose UI: read while drawing.
-VariableSymbol(alerts, font, mapOf(SymbolAxis.Fill to { fill }), 48.dp, contentDescription = "Add an alert",
+VariableSymbol(alerts, font, 48.dp, contentDescription = "Add an alert",
+  axes = mapOf(SymbolAxis.Fill to { fill }),
   location = mapOf(SymbolAxis.Weight to 300f, SymbolAxis.Roundness to 100f),
   colors = { if (it.role == SymbolRole.Badge) Color.Red else Color.Black })
 ```
@@ -45,10 +46,10 @@ drawn at a heavier weight so that its strokes keep up with the symbol's.
 
 ## What moves and what is fixed
 
-Every attribute, a `SymbolAxis`, a `SymbolAngle` or a `SymbolTime`, is either in `axes` and animated or in
+Every attribute, a `SymbolAxis` or an angle, time, level or heading, is either in `axes` and animated or in
 `location` and folded into the outline when it is made. Fixed ones cost nothing. One moving axis is
 usually a tween between whole outlines; several together make every coordinate an expression. An
-angle is only a rotation, whatever else moves. Remote Compose document sizes at 48 dp:
+angle, time, level or heading only moves the canvas, whatever else moves. Remote Compose document sizes at 48 dp:
 
 | Symbol | Moving | Bytes |
 | --- | --- | --- |
@@ -101,11 +102,67 @@ ring. It splits it there into two parts, with `hand` set to `Hour` or `Minute` (
 font draws the hands almost equally long, so the hour hand is shortened to 0.65 of the minute hand.
 To drive the hands yourself, turn the two parts by angles of your own.
 
+Drawn without a time, a clock follows the time of day: the player's own in Remote Compose, and the device's in
+Compose UI. It moves once a minute.
+
+## Real values
+
+![Icons going from empty to full, arrows turning, and a clock that follows the time](symbols/readings.gif)
+
+An icon says what it shows, and `value` gives the reading, in your own units:
+
+```kotlin
+RemoteVariableSymbol(MaterialSymbols.BatteryAndroid0.showingLevel(0f..100f), font, 48.rdp, value = charge)
+RemoteVariableSymbol(MaterialSymbols.Speed.showingLevel(0f..120f), font, 48.rdp, value = speed)
+RemoteVariableSymbol(MaterialSymbols.AssistantNavigation.showingHeading(), font, 48.rdp, value = heading)
+
+VariableSymbol(MaterialSymbols.BatteryAndroid0.showingLevel(0f..100f), font, 48.dp, "Battery", value = { charge })
+```
+
+`value` is for the one thing a symbol shows. In a clock with a battery badge that is the battery, as the clock can
+follow the time of day. Where there are several, name each and give them in `axes`, or in `location` to fix them:
+
+```kotlin
+val indoors = SymbolLevel(0f..100f, "indoors")
+val outdoors = SymbolLevel(0f..100f, "outdoors")
+RemoteVariableSymbol(
+  MaterialSymbols.HumidityLow.showingLevel(indoors).badge(MaterialSymbols.Cloud.showingLevel(outdoors)),
+  font, 48.rdp, axes = mapOf(indoors to inside, outdoors to outside))
+```
+
+What a level does depends on the icon:
+
+| Icons | What the level does |
+| --- | --- |
+| `battery_android_0`, `battery_0_bar`, `humidity_low`, `glass_cup`, `thermometer`, `favorite`, `shield`, and any other with an opening | Fills the opening from below, or from the left if it is wide |
+| `star`, `signal_cellular_0_bar` | Fills it from the left |
+| `signal_wifi_0_bar` | Fills it in arcs from the bottom |
+| `wifi`, `signal_cellular_alt`, `volume_up`, `rss_feed`, `donut_large` | Lights it up, over a faded track |
+| `speed`, `swap_driving_apps_wheel`, `scale` | Turns the needle |
+
+`showingLevel(range, direction)` picks another way: `LevelDirection.Around` makes a pie of `circle`. The font draws each
+level of a battery or a signal as an icon of its own, so start from the empty one. The filled part is a layer with
+`SymbolRole.Level`, and what is not lit yet is a `SymbolRole.Track`, so each can have its color.
+
+`showingHeading` points an icon in degrees clockwise from the top. It allows for the way Material's arrows point as
+drawn, and turns only the needle of `assistant_navigation` and `explore`. To show north on a compass, give it minus the
+way the device faces. Both ends of `explore`'s needle look alike, so it cannot tell north from south.
+
+What does not work, and why:
+
+- **Today's date**, on `calendar_today` or `event`: the font has no plain digits to put there.
+- **An hourglass running out**: `hourglass_empty` fills from the bottom as one, not from one bulb to the other.
+- **`readiness_score` and `tire_repair`**: the needle is joined to its dial. `avg_pace` has a needle, but no clear start
+  and end.
+- **Sliders and switches** (`tune`, `toggle_on`): the knob is joined to its track, or would have to slide along it.
+
 ## Limits
 
 - Material Symbols swaps some glyphs near `FILL` 1 (`rclt`). It is not applied. For most icons the
   shape is the same, though a hairline of the join can show faintly where the fill meets the outline;
   a few (`delete_sweep`, `add_location_alt`, `wrong_location`) are drawn differently.
+- A level is for outlined icons. One that is filled has no opening left to fill, nor does an icon inside a filled
+  container show its level.
 - An icon in a container needs an opening in it, and a container must be a single icon.
 - Remote Compose playback is checked in AndroidX's View and embedded Compose players, against the same shapes
   drawn directly on a canvas (`RemoteSymbolTest`).
