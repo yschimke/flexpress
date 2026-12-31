@@ -153,6 +153,17 @@ val RemoteSymbolTest by testSuite {
   )
 }
 
+val RemoteSymbolToggleTest by testSuite {
+  robolectricTestSuite<RemoteSymbolToggleTestContent>(
+    "API 35",
+    testConfig =
+      TestConfig.robolectric {
+        sdk = 35
+        qualifiers = "w400dp-h200dp-xhdpi"
+      },
+  )
+}
+
 val SizzleReelRecorder by testSuite {
   robolectricTestSuite<SizzleReelRecorderContent>(
     "API 35",

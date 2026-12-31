@@ -113,6 +113,13 @@ val SymbolReadingTest by testSuite {
     assertThat(outline.timesOfDay(emptySet(), setOf(SymbolTime()))).isEmpty()
   }
 
+  test("a toggle is off at its fixed value, or else the default") {
+    val angle = SymbolAngle("tilt")
+    val on = mapOf(SymbolAxis.Fill to 1f, SymbolAxis.Weight to 700f, angle to 20f)
+    assertThat(materialSymbols.offValues(on, mapOf(SymbolAxis.Fill to 0.2f)))
+      .containsExactly(SymbolAxis.Fill, 0.2f, SymbolAxis.Weight, 400f, angle, 0f)
+  }
+
   test("only a single icon shows a level") {
     val error = runCatching { Symbol("home").slash().showingLevel(percent) }
     assertThat(error.exceptionOrNull()).hasMessageThat().contains("single icon")
