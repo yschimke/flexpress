@@ -248,9 +248,7 @@ package ee.schimke.flexpress {
   public final class Symbol {
     ctor public Symbol(String name);
     method public ee.schimke.flexpress.Symbol badge(ee.schimke.flexpress.Symbol badge, optional ee.schimke.flexpress.BadgeCorner corner, optional ee.schimke.flexpress.BadgeSize size, optional float x, optional float y);
-    method public ee.schimke.flexpress.Symbol badge(String badge, optional ee.schimke.flexpress.BadgeCorner corner, optional ee.schimke.flexpress.BadgeSize size, optional float x, optional float y);
     method public ee.schimke.flexpress.Symbol containing(ee.schimke.flexpress.Symbol content);
-    method public ee.schimke.flexpress.Symbol containing(String content);
     method public boolean equals(Object? other);
     method public int hashCode();
     method public ee.schimke.flexpress.Symbol inParts();
@@ -312,12 +310,12 @@ package ee.schimke.flexpress {
 
   public final class SymbolFont {
     ctor public SymbolFont(ee.schimke.flexpress.VariableFont font, optional ee.schimke.flexpress.VariableFont? rounded);
-    method public operator boolean contains(String name);
+    method public operator boolean contains(ee.schimke.flexpress.Symbol icon);
     method @InaccessibleFromKotlin public java.util.List<ee.schimke.flexpress.FontAxis> getAxes();
     method @InaccessibleFromKotlin public ee.schimke.flexpress.VariableFont getFont();
     method @InaccessibleFromKotlin public ee.schimke.flexpress.VariableFont? getRounded();
     method public ee.schimke.flexpress.SymbolOutline outline(ee.schimke.flexpress.Symbol symbol, java.util.List<? extends ee.schimke.flexpress.SymbolAttribute> axes, optional java.util.Map<? extends ee.schimke.flexpress.SymbolAttribute,java.lang.Float> location, optional Float? pixelSize, optional boolean rightToLeft);
-    method public java.util.List<ee.schimke.flexpress.SymbolPart> parts(String name);
+    method public java.util.List<ee.schimke.flexpress.SymbolPart> parts(ee.schimke.flexpress.Symbol icon);
     property public java.util.List<ee.schimke.flexpress.FontAxis> axes;
     property public ee.schimke.flexpress.VariableFont font;
     property public ee.schimke.flexpress.VariableFont? rounded;

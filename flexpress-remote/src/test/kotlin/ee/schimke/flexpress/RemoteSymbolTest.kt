@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertWithMessage
 import de.infix.testBalloon.framework.core.JUnit4RulesContext
 import de.infix.testBalloon.integration.robolectric.RobolectricTestSuiteContent
+import ee.schimke.flexpress.materialsymbols.MaterialSymbols
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -194,7 +195,7 @@ internal class RemoteSymbolTestContent :
           listOf(emptyList<SymbolAxis>()) + all.map { listOf(it) } + listOf(all.drop(1), all)) {
           test("a badged symbol moving $moving") {
             check(
-              Symbol("notifications").badge("add_circle"),
+              MaterialSymbols.Notifications.badge(MaterialSymbols.AddCircle),
               ends.map { end -> end.filterKeys { it in moving } }.distinct(),
             )
           }
@@ -203,7 +204,7 @@ internal class RemoteSymbolTestContent :
         for (corner in BadgeCorner.entries) {
           test("a badge at $corner") {
             check(
-              Symbol("home").badge("star", corner, BadgeSize.Large),
+              MaterialSymbols.Home.badge(MaterialSymbols.Star, corner, BadgeSize.Large),
               ends.map { it - SymbolAxis.Fill },
             )
           }
@@ -211,11 +212,11 @@ internal class RemoteSymbolTestContent :
 
         for (symbol in
           listOf(
-            Symbol("mail").slash(),
-            Symbol("folder").containing("star"),
+            MaterialSymbols.Mail.slash(),
+            MaterialSymbols.Folder.containing(MaterialSymbols.Star),
             // The clock's hands wind the other way from its face.
-            Symbol("shield").containing("schedule"),
-            Symbol("favorite").on(Symbol("photo_camera"), 0.6f, 0.25f, 0.25f),
+            MaterialSymbols.Shield.containing(MaterialSymbols.Schedule),
+            MaterialSymbols.Favorite.on(MaterialSymbols.PhotoCamera, 0.6f, 0.25f, 0.25f),
           )) {
           test("$symbol") { check(symbol, ends) }
         }
@@ -223,10 +224,9 @@ internal class RemoteSymbolTestContent :
         for (fill in listOf(0f, 1f)) {
           test("turning a part and a whole at fill $fill") {
             check(
-              Symbol("schedule")
-                .turning(SymbolAngle("hands"), part = 1)
+              MaterialSymbols.Schedule.turning(SymbolAngle("hands"), part = 1)
                 .turning(SymbolAngle("all"))
-                .badge("bolt"),
+                .badge(MaterialSymbols.Bolt),
               listOf(
                 mapOf(SymbolAngle("hands") to 0f, SymbolAngle("all") to 0f),
                 mapOf(SymbolAngle("hands") to 130f, SymbolAngle("all") to 20f),
@@ -239,7 +239,7 @@ internal class RemoteSymbolTestContent :
         for (fill in listOf(0f, 1f)) {
           test("a clock at several times at fill $fill") {
             check(
-              Symbol("schedule").showingTime(time).badge("bolt"),
+              MaterialSymbols.Schedule.showingTime(time).badge(MaterialSymbols.Bolt),
               listOf(0f, 4.5f, 10.15f, 21.9f).map { mapOf(time to it) },
               location = mapOf(SymbolAxis.Fill to fill),
             )
@@ -247,12 +247,12 @@ internal class RemoteSymbolTestContent :
         }
 
         test("a clock at a fixed time") {
-          check(Symbol("schedule").showingTime(time), listOf(emptyMap()), mapOf(time to 8.3f))
+          check(MaterialSymbols.Schedule.showingTime(time), listOf(emptyMap()), mapOf(time to 8.3f))
         }
 
         test("a fixed angle") {
           check(
-            Symbol("settings").turning(SymbolAngle("a")),
+            MaterialSymbols.Settings.turning(SymbolAngle("a")),
             listOf(emptyMap()),
             mapOf(SymbolAngle("a") to 20f),
           )

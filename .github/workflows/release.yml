@@ -120,7 +120,7 @@ jobs:
           set -euo pipefail
           V="${TAG_NAME#v}"
           ./gradlew --no-daemon publishToMavenLocal
-          for m in flexpress-core flexpress-remote flexpress-compose flexpress-codegen; do
+          for m in flexpress-core flexpress-remote flexpress-compose flexpress-codegen flexpress-material-symbols; do
             pom="$HOME/.m2/repository/ee/schimke/flexpress/$m/$V/$m-$V.pom"
             [ -f "$pom" ] || { echo "::error::$m did not produce a POM at $V"; exit 1; }
           done

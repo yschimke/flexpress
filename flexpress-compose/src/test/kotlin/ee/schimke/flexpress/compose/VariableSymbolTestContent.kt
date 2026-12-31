@@ -35,11 +35,11 @@ import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import de.infix.testBalloon.framework.core.JUnit4RulesContext
 import de.infix.testBalloon.integration.robolectric.RobolectricTestSuiteContent
-import ee.schimke.flexpress.Symbol
 import ee.schimke.flexpress.SymbolAngle
 import ee.schimke.flexpress.SymbolAxis
 import ee.schimke.flexpress.SymbolRole
 import ee.schimke.flexpress.materialSymbols
+import ee.schimke.flexpress.materialsymbols.MaterialSymbols
 import kotlin.math.roundToInt
 
 /** [VariableSymbol] redraws as an attribute moves, colors each layer and does nothing else. */
@@ -73,7 +73,7 @@ internal class VariableSymbolTestContent :
       }
     } asContextForEach
       {
-        val badged = Symbol("notifications").badge("add_circle")
+        val badged = MaterialSymbols.Notifications.badge(MaterialSymbols.AddCircle)
         for ((attribute, from, to) in
           listOf(
             Triple(SymbolAxis.Weight, 100f, 700f),
@@ -87,7 +87,8 @@ internal class VariableSymbolTestContent :
               SideEffect { compositions++ }
               Box(Modifier.background(Color.Black)) {
                 VariableSymbol(
-                  Symbol("notifications").turning(SymbolAngle("bell")).badge("add_circle"),
+                  MaterialSymbols.Notifications.turning(SymbolAngle("bell"))
+                    .badge(MaterialSymbols.AddCircle),
                   materialSymbols,
                   mapOf(attribute to { value }),
                   48.dp,

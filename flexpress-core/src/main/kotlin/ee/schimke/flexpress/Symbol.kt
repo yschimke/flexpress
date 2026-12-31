@@ -43,7 +43,10 @@ public enum class SymbolRole {
 /**
  * An icon named as its font names it, or one composed from several: badged, struck through, put in
  * a container or stacked. A modifier applies to everything composed so far, so
- * `Symbol("folder").containing("star").badge("add_circle")` badges the folder with the star in it.
+ * `Symbol("folder").containing(Symbol("star")).slash()` strikes out the folder with the star in it.
+ *
+ * `flexpress-material-symbols` has a constant for every icon of Material Symbols, so that its names
+ * are checked by the compiler.
  *
  * It is only a description. [SymbolFont.outline] works its outlines out.
  */
@@ -64,15 +67,6 @@ public class Symbol private constructor(internal val node: SymbolNode) {
     y: Float = 0f,
   ): Symbol = Symbol(SymbolNode.Badged(node, badge.node, corner, size, x, y))
 
-  /** [badge] with the icon named [badge]. */
-  public fun badge(
-    badge: String,
-    corner: BadgeCorner = BadgeCorner.BottomEnd,
-    size: BadgeSize = BadgeSize.Regular,
-    x: Float = 0f,
-    y: Float = 0f,
-  ): Symbol = badge(Symbol(badge), corner, size, x, y)
-
   /** This struck through from the top left to the bottom right, as Material's `_off` icons are. */
   public fun slash(): Symbol = Symbol(SymbolNode.Slashed(node))
 
@@ -81,9 +75,6 @@ public class Symbol private constructor(internal val node: SymbolNode) {
    * is filled, the content is cut out of it instead.
    */
   public fun containing(content: Symbol): Symbol = Symbol(SymbolNode.Contained(node, content.node))
-
-  /** [containing] the icon named [content]. */
-  public fun containing(content: String): Symbol = containing(Symbol(content))
 
   /**
    * This at [scale] in front of [back], over a gap cut out of it, moved from the middle by [x]

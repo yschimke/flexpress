@@ -9,16 +9,16 @@ outline, so any axis can animate and the gaps follow.
 ```kotlin
 val font = SymbolFont(sharp, rounded) // two VariableFonts: Material Symbols Sharp and Rounded
 
-val alerts = Symbol("notifications").badge("add_circle", BadgeCorner.TopEnd)
-Symbol("notifications").slash()
-Symbol("folder").containing("star")
-Symbol("favorite").on(Symbol("photo_camera"), scale = 0.6f, x = 0.25f, y = 0.25f)
+val alerts = MaterialSymbols.Notifications.badge(MaterialSymbols.AddCircle, BadgeCorner.TopEnd)
+MaterialSymbols.Notifications.slash()
+MaterialSymbols.Folder.containing(MaterialSymbols.Star)
+MaterialSymbols.Favorite.on(MaterialSymbols.PhotoCamera, scale = 0.6f, x = 0.25f, y = 0.25f)
 
 val gear = SymbolAngle("gear")
-Symbol("settings").turning(gear).badge("bolt") // the gear turns, the badge stays upright
+MaterialSymbols.Settings.turning(gear).badge(MaterialSymbols.Bolt) // the gear turns, the badge stays upright
 
 val time = SymbolTime()
-Symbol("schedule").showingTime(time)
+MaterialSymbols.Schedule.showingTime(time)
 
 // Remote Compose: played by the document, from any RemoteFloats.
 RemoteVariableSymbol(
@@ -29,6 +29,9 @@ VariableSymbol(alerts, font, mapOf(SymbolAxis.Fill to { fill }), 48.dp, contentD
   location = mapOf(SymbolAxis.Weight to 300f, SymbolAxis.Roundness to 100f),
   colors = { if (it.role == SymbolRole.Badge) Color.Red else Color.Black })
 ```
+
+`MaterialSymbols`, in [`flexpress-material-symbols`](../flexpress-material-symbols/README.md), has every icon
+name. `Symbol("my_icon")` takes any other font's.
 
 ## Badges
 
@@ -73,7 +76,7 @@ few others (8 of 1,001 sampled, such as `globe_2_question` and `mode_fan_off`) h
 ## Finding the parts
 
 The font says nothing about what an icon's shapes mean, but its contours do say which are separate.
-`SymbolFont.parts(name)` groups each outer contour with its holes, and gives for each part its box,
+`SymbolFont.parts(icon)` groups each outer contour with its holes, and gives for each part its box,
 what it is `inside` of, its rotational `symmetry`, and a pivot: the center of its symmetry, else
 the middle of what it is inside of, else its own middle.
 

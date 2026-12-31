@@ -44,6 +44,7 @@ import ee.schimke.flexpress.SymbolFont
 import ee.schimke.flexpress.SymbolLayer
 import ee.schimke.flexpress.SymbolRole
 import ee.schimke.flexpress.SymbolTime
+import ee.schimke.flexpress.materialsymbols.MaterialSymbols
 
 @Composable
 private fun rememberMaterialSymbols(): SymbolFont {
@@ -91,8 +92,13 @@ fun SymbolBadgeCornersPreview() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           BadgeCorner.entries.forEachIndexed { i, corner ->
             Icon(
-              Symbol(listOf("mail", "home", "notifications", "photo_camera")[i])
-                .badge("add_circle", corner, size),
+              listOf(
+                  MaterialSymbols.Mail,
+                  MaterialSymbols.Home,
+                  MaterialSymbols.Notifications,
+                  MaterialSymbols.PhotoCamera,
+                )[i]
+                .badge(MaterialSymbols.AddCircle, corner, size),
               font,
               mapOf(SymbolAxis.Fill to fill, SymbolAxis.Roundness to 100f * i / 3),
             )
@@ -113,12 +119,12 @@ fun SymbolCompositionsPreview() {
   val font = rememberMaterialSymbols()
   val symbols =
     listOf(
-      Symbol("notifications").slash(),
-      Symbol("folder").containing("star"),
-      Symbol("shield").containing("favorite").badge("check"),
-      Symbol("favorite").on(Symbol("photo_camera"), scale = 0.6f, x = 0.25f, y = 0.25f),
-      Symbol("wifi").inParts(),
-      Symbol("schedule").inParts().showingTime(),
+      MaterialSymbols.Notifications.slash(),
+      MaterialSymbols.Folder.containing(MaterialSymbols.Star),
+      MaterialSymbols.Shield.containing(MaterialSymbols.Favorite).badge(MaterialSymbols.Check),
+      MaterialSymbols.Favorite.on(MaterialSymbols.PhotoCamera, scale = 0.6f, x = 0.25f, y = 0.25f),
+      MaterialSymbols.Wifi.inParts(),
+      MaterialSymbols.Schedule.inParts().showingTime(),
     )
   Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     for (weight in listOf(100f, 400f, 700f)) {
@@ -156,13 +162,13 @@ fun SymbolAnimatedPreview() {
       infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Reverse),
       label = "t",
     )
-  val bell = Symbol("notifications").badge("add_circle", BadgeCorner.TopEnd)
+  val bell = MaterialSymbols.Notifications.badge(MaterialSymbols.AddCircle, BadgeCorner.TopEnd)
   Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Icon(bell, font, emptyMap(), mapOf(SymbolAxis.Weight to { 100 + 600 * t }))
     Icon(bell, font, emptyMap(), mapOf(SymbolAxis.Roundness to { 100 * t }))
     Icon(bell, font, emptyMap(), mapOf(SymbolAxis.Fill to { t }))
     Icon(
-      Symbol("settings").turning(SymbolAngle("gear")).badge("bolt"),
+      MaterialSymbols.Settings.turning(SymbolAngle("gear")).badge(MaterialSymbols.Bolt),
       font,
       emptyMap(),
       mapOf(SymbolAngle("gear") to { 60 * t }),

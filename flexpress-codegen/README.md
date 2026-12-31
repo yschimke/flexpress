@@ -98,3 +98,20 @@ The composable has the same signature either way. Everything else in the file is
 so several generated files can share a package. A standalone file is about 9 KB of code larger than
 one that uses the library. Its drawing is the library's, copied: the tests check it writes the same
 Remote Compose document byte for byte and draws the same Compose UI pixels.
+
+## Icon names
+
+`SymbolNamesCodegen` writes an object with a `Symbol` for each icon of a font, for `RemoteVariableSymbol` and
+`VariableSymbol`. All of Material Symbols is ready made in
+[`flexpress-material-symbols`](../flexpress-material-symbols/README.md); for a font with only your app's icons,
+generate those, and an icon the font lacks does not compile:
+
+```kotlin
+SymbolNamesCodegen.write(
+  sourceRoot = File("src/main/kotlin"),
+  packageName = "com.example.generated",
+  objectName = "AppIcons",
+  names = listOf("home", "add_circle"),
+  fontName = "our Material Symbols subset",
+)
+```
