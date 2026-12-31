@@ -447,6 +447,94 @@
     "sha256": "b14671ebcb360dbab0d48c472fb86e45343719dc909b83e9b1bd618166e66105",
     "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/RemoteSymbolPreviews.kt"
   },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview": {
+    "captureLabel": "arabic",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_arabic.png",
+    "sha256": "e834432d6b27a3ca92e355f012bf9c6ef6932c509db0a992731cb56da47df34e",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#1": {
+    "captureLabel": "axes",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_axes.png",
+    "sha256": "17664eb68e0586081f1c8b71fd9caa9abd97627556e32ec200c7d4c7b7e7064f",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#10": {
+    "captureLabel": "typed",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_typed.png",
+    "sha256": "6df1b74a21f755220e7583ff40e81e59b07b18311549539fce19c272a3c0ae3c",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#2": {
+    "captureLabel": "badges",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_badges.png",
+    "sha256": "5700fa74c4f32c4b1051df373858d33b214db66da68342d643cf540e700c854d",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#3": {
+    "captureLabel": "casual",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_casual.png",
+    "sha256": "90b51a0951db4d631e4021ae16eb1f5fd8d652e0c73ee7c88ea7f7852eea15f9",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#4": {
+    "captureLabel": "clock",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_clock.png",
+    "sha256": "c39748acb27631ff2243ee7e342f7f01090c8ac1e59f4e3d5d8993c2caa3cc74",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#5": {
+    "captureLabel": "hero",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_hero.png",
+    "sha256": "230301ad80e7fb2e1b24529c661a598bb29a779f1b67e13c09615eb7ab6dcc34",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#6": {
+    "captureLabel": "levels",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_levels.png",
+    "sha256": "215eb9918b5c798b3e68b3afb5b87c577866b774741de56fb4598f5e9d72dc05",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#7": {
+    "captureLabel": "roundness",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_roundness.png",
+    "sha256": "9cb5ceefd8a33b6a7ea7451ad20bcbacfa5d8362d2c0ba19a74e36db69ff342b",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#8": {
+    "captureLabel": "stepper",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_stepper.png",
+    "sha256": "2c60ca556133c62202f9f8c6246643946d6a7ee97c598c082ea9105255f072a8",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
+  "flexpress-remote/ee.schimke.flexpress.SiteDemosKt.SiteDemoPreview#9": {
+    "captureLabel": "toggles",
+    "functionName": "SiteDemoPreview",
+    "module": "flexpress-remote",
+    "renderBasename": "SiteDemoPreview-2f88a232_toggles.png",
+    "sha256": "fe23bf702e660b4e55e6d531c51aa5706bc48de2ca64b3d0b01f2694af819093",
+    "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/SiteDemos.kt"
+  },
   "flexpress-remote/ee.schimke.flexpress.VariableFontPreviewsKt.HelloRoundness0Preview": {
     "captureLabel": "",
     "functionName": "HelloRoundness0Preview",
