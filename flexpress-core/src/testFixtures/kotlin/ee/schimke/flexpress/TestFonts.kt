@@ -64,3 +64,10 @@ val testFonts: List<TestFont> =
 
 val testFont: VariableFont
   get() = googleSansFlex.font
+
+/** Two dozen icons of Material Symbols Sharp and Rounded, with a roundness axis between them. */
+val materialSymbols: SymbolFont by lazy {
+  fun font(style: String) =
+    VariableFont.parse(File(fontsDir, "res/raw/material_symbols_$style.ttf").readBytes())
+  SymbolFont(font("sharp"), font("rounded"))
+}

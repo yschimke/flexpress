@@ -1,0 +1,161 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package ee.schimke.flexpress.compose
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import ee.schimke.composeai.preview.AnimatedPreview
+import ee.schimke.flexpress.BadgeCorner
+import ee.schimke.flexpress.BadgeSize
+import ee.schimke.flexpress.ROUNDNESS_AXIS
+import ee.schimke.flexpress.Symbol
+import ee.schimke.flexpress.SymbolFont
+import ee.schimke.flexpress.SymbolLayer
+import ee.schimke.flexpress.SymbolRole
+
+@Composable
+private fun rememberMaterialSymbols(): SymbolFont {
+  val sharp = rememberVariableFont(R.raw.material_symbols_sharp)
+  val rounded = rememberVariableFont(R.raw.material_symbols_rounded)
+  return remember(sharp, rounded) { SymbolFont(sharp, rounded) }
+}
+
+private val ink = Color(0xFF1B1B1F)
+private val accent = Color(0xFFB3261E)
+private val parts = listOf(ink, Color(0xFF2E5AAC), Color(0xFF3B7D3B), Color(0xFFB06000))
+
+private fun colorOf(layer: SymbolLayer): Color =
+  when (layer.role) {
+    SymbolRole.Badge,
+    SymbolRole.Inset -> accent
+    else -> parts[(layer.part ?: 0) % parts.size]
+  }
+
+@Composable
+private fun Icon(
+  symbol: Symbol,
+  font: SymbolFont,
+  location: Map<String, Float>,
+  axes: Map<String, () -> Float> = emptyMap(),
+) =
+  VariableSymbol(
+    symbol,
+    font,
+    axes,
+    48.dp,
+    contentDescription = null,
+    location = location,
+    colors = ::colorOf,
+  )
+
+/** Every corner at both sizes, outlined then filled, at a sharp, a half round and a round style. */
+@Preview(backgroundColor = 0xffffffff, showBackground = true)
+@Composable
+fun SymbolBadgeCornersPreview() {
+  val font = rememberMaterialSymbols()
+  Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    for (size in BadgeSize.entries) {
+      for (fill in listOf(0f, 1f)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          BadgeCorner.entries.forEachIndexed { i, corner ->
+            Icon(
+              Symbol(listOf("mail", "home", "notifications", "photo_camera")[i])
+                .badge("add_circle", corner, size),
+              font,
+              mapOf("FILL" to fill, ROUNDNESS_AXIS to 100f * i / 3),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+/** Slash, container, stack and parts at the lightest, default and heaviest weights. */
+@Preview(backgroundColor = 0xffffffff, showBackground = true)
+@Composable
+fun SymbolCompositionsPreview() {
+  val font = rememberMaterialSymbols()
+  val symbols =
+    listOf(
+      Symbol("notifications").slash(),
+      Symbol("folder").containing("star"),
+      Symbol("shield").containing("favorite").badge("check"),
+      Symbol("favorite").on(Symbol("photo_camera"), scale = 0.6f, x = 0.25f, y = 0.25f),
+      Symbol("wifi").inParts(),
+      Symbol("schedule").inParts().turning("angle", part = 1),
+    )
+  Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    for (weight in listOf(100f, 400f, 700f)) {
+      for (fill in listOf(0f, 1f)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          for (symbol in symbols) {
+            val angle = if (symbol == symbols.last()) mapOf("angle" to 90f) else emptyMap()
+            Icon(
+              symbol,
+              font,
+              mapOf("wght" to weight, "FILL" to fill, ROUNDNESS_AXIS to 100f) + angle,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+/** Weight, roundness and fill moving, and a gear turning under an upright badge. */
+@Preview(widthDp = 232, heightDp = 64, backgroundColor = 0xffffffff, showBackground = true)
+@AnimatedPreview(durationMs = 3000, frameIntervalMs = 100, showCurves = false)
+@Composable
+fun SymbolAnimatedPreview() {
+  val font = rememberMaterialSymbols()
+  val transition = rememberInfiniteTransition(label = "symbol")
+  val t by
+    transition.animateFloat(
+      0f,
+      1f,
+      infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Reverse),
+      label = "t",
+    )
+  val bell = Symbol("notifications").badge("add_circle", BadgeCorner.TopEnd)
+  Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Icon(bell, font, emptyMap(), mapOf("wght" to { 100 + 600 * t }))
+    Icon(bell, font, emptyMap(), mapOf(ROUNDNESS_AXIS to { 100 * t }))
+    Icon(bell, font, emptyMap(), mapOf("FILL" to { t }))
+    Icon(
+      Symbol("settings").turning("gear").badge("bolt"),
+      font,
+      emptyMap(),
+      mapOf("gear" to { 60 * t }),
+    )
+  }
+}

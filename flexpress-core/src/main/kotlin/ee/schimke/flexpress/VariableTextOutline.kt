@@ -559,6 +559,37 @@ private fun VariableFont.compileOutline(
       }
     },
   )
+  return assembleOutline(
+    verbs,
+    coords,
+    axes,
+    { t -> indices.indexOf(t.axis) to tentRamps(t) },
+    maxAdvance("", varied.advance, animatedSet, fixed),
+    ascender,
+    descender,
+    pixelSize,
+    tolerancePixels,
+    allowKeys,
+  )
+}
+
+/**
+ * Path [verbs] through [coords] as a [VariableTextOutline] of [axes], simplified for [pixelSize]
+ * when given. [ramps] gives a tent's index in [axes] and the tent as a function of that axis' user
+ * value, as [tentRamps] does.
+ */
+internal fun VariableFont.assembleOutline(
+  verbs: List<Int>,
+  coords: List<AnimatedForm>,
+  axes: List<String>,
+  ramps: (Tent) -> Pair<Int, Pair<Float, List<Triple<Float, Float, Float>>>>,
+  width: Float,
+  ascender: Int,
+  descender: Int,
+  pixelSize: Float?,
+  tolerancePixels: Float,
+  allowKeys: Boolean,
+): VariableTextOutline {
   val rawCommands = OutlineCommands(verbs, coords)
   val commands =
     if (pixelSize != null) {
@@ -569,24 +600,23 @@ private fun VariableFont.compileOutline(
     }
   val tents = commands.coords.flatMap { it.terms.keys }.flatten().distinct()
   val body = (if (allowKeys) commands.keys(tents) else null) ?: commands.forms(tents)
-  val ramps = tents.map { t ->
-    val r = tentRamps(t)
+  val tentRamps = tents.map { t ->
+    val (axis, r) = ramps(t)
     VariableTextOutline.TentRamps(
-      indices.indexOf(t.axis),
+      axis,
       r.first,
       r.second.map { it.first }.toFloatArray(),
       r.second.map { it.second }.toFloatArray(),
       r.second.map { it.third }.toFloatArray(),
     )
   }
-  val width = maxAdvance("", varied.advance, animatedSet, fixed)
   return VariableTextOutline(
     axes,
     unitsPerEm,
     ascender,
     descender,
     width,
-    ramps,
+    tentRamps,
     ByteArray(commands.verbs.size) { commands.verbs[it].toByte() },
     body,
   )
@@ -750,11 +780,11 @@ private class OutlineCommands(val verbs: List<Int>, val coords: List<AnimatedFor
   }
 }
 
-private operator fun AnimatedForm.plus(o: AnimatedForm): AnimatedForm = combine(o, 1f)
+internal operator fun AnimatedForm.plus(o: AnimatedForm): AnimatedForm = combine(o, 1f)
 
-private operator fun AnimatedForm.minus(o: AnimatedForm): AnimatedForm = combine(o, -1f)
+internal operator fun AnimatedForm.minus(o: AnimatedForm): AnimatedForm = combine(o, -1f)
 
-private operator fun AnimatedForm.times(k: Float): AnimatedForm =
+internal operator fun AnimatedForm.times(k: Float): AnimatedForm =
   AnimatedForm(constant * k, terms.mapValues { it.value * k })
 
 private fun AnimatedForm.combine(o: AnimatedForm, sign: Float): AnimatedForm {

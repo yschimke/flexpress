@@ -11,6 +11,9 @@ re-instancing a font: the font's own variation model, evaluated as the text is d
 - [`flexpress-rust`](flexpress-rust/README.md): the reader and outlines for `no_std` Rust, such as on
   an ESP32.
 
+Icon fonts work too: [Material Symbols](docs/symbols.md) with badges, slashes, containers, parts in
+their own colors or turning, and weight, fill and roundness animated.
+
 ```kotlin
 // Remote Compose: the axes are RemoteFloats, evaluated by the player.
 RemoteVariableFontText("Hello", font, mapOf("wght" to weight), fontSize = 32.rdp)
