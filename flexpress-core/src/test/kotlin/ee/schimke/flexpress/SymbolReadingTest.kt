@@ -39,27 +39,28 @@ val SymbolReadingTest by testSuite {
       "home" to LevelDirection.Down,
       "shield" to LevelDirection.Left,
     )) {
-    for (moving in listOf(null, SymbolAxis.Weight, SymbolAxis.Roundness)) {
-      test("$name goes from empty to full with $moving moving") {
+    val cases =
+      listOf(null to 0f) +
+        listOf(100f, 700f).map { SymbolAxis.Weight to it } +
+        listOf(0f, 100f).map { SymbolAxis.Roundness to it }
+    for ((moving, end) in cases) {
+      test("$name goes from empty to full" + if (moving == null) "" else " at $moving $end") {
         val symbol = Symbol(name).showingLevel(percent, direction)
         val outline = materialSymbols.outline(symbol, listOfNotNull(percent, moving))
-        val ends = if (moving == SymbolAxis.Weight) listOf(100f, 700f) else listOf(0f, 100f)
-        for (end in if (moving == null) listOf(0f) else ends) {
-          val at = if (moving == null) emptyMap() else mapOf(moving to end)
-          val sizes =
-            listOf(-10f, 0f, 10f, 30f, 50f, 70f, 90f, 100f, 110f).map {
-              outline.size(SymbolRole.Level, at + (percent to it))
-            }
-          val whole =
-            outline.layers.filter { it.role == SymbolRole.Level }.maxOf { it.uncut().area(at).size }
-          assertWithMessage("empty at $end").that(sizes[1]).isLessThan(whole * 0.002)
-          assertWithMessage("full at $end").that(sizes[7]).isGreaterThan(whole * 0.99)
-          assertThat(sizes[0]).isEqualTo(sizes[1])
-          assertThat(sizes[8]).isEqualTo(sizes[7])
-          assertThat(sizes).isInOrder()
-          assertThat(sizes[4]).isGreaterThan(whole * 0.1)
-          assertThat(sizes[4]).isLessThan(whole * 0.8)
-        }
+        val at = if (moving == null) emptyMap() else mapOf(moving to end)
+        val sizes =
+          listOf(-10f, 0f, 10f, 30f, 50f, 70f, 90f, 100f, 110f).map {
+            outline.size(SymbolRole.Level, at + (percent to it))
+          }
+        val whole =
+          outline.layers.filter { it.role == SymbolRole.Level }.maxOf { it.uncut().area(at).size }
+        assertWithMessage("empty").that(sizes[1]).isLessThan(whole * 0.002)
+        assertWithMessage("full").that(sizes[7]).isGreaterThan(whole * 0.99)
+        assertThat(sizes[0]).isEqualTo(sizes[1])
+        assertThat(sizes[8]).isEqualTo(sizes[7])
+        assertThat(sizes).isInOrder()
+        assertThat(sizes[4]).isGreaterThan(whole * 0.1)
+        assertThat(sizes[4]).isLessThan(whole * 0.8)
       }
     }
   }
@@ -75,17 +76,17 @@ val SymbolReadingTest by testSuite {
     assertThat(middle(100f).first).isGreaterThan(0.55)
   }
 
-  test("an arrow points up at heading 0 and right at 90") {
-    val heading = SymbolHeading()
-    for (name in listOf("near_me", "assistant_navigation")) {
+  for (name in listOf("near_me", "assistant_navigation")) {
+    test("$name points up at heading 0 and right at 90") {
+      val heading = SymbolHeading()
       val outline = materialSymbols.outline(Symbol(name).showingHeading(), listOf(heading))
       val arrow = outline.layers.last()
       val up = arrow.area(mapOf(heading to 0f)).bounds2D
       val right = arrow.area(mapOf(heading to 90f)).bounds2D
-      // Symmetrical from left to right, and the tip further from the middle than the tail is.
-      assertWithMessage(name).that(up.centerX).isWithin(10.0).of(480.0)
-      assertWithMessage(name).that(right.centerY).isWithin(10.0).of(480.0)
-      assertWithMessage(name).that(up.width).isLessThan(up.height * 1.01)
+      // The same on both sides of the way it points.
+      assertThat(up.centerX).isWithin(10.0).of(480.0)
+      assertThat(right.centerY).isWithin(10.0).of(480.0)
+      assertThat(up.width).isLessThan(up.height * 1.01)
     }
   }
 
