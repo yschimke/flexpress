@@ -323,10 +323,15 @@ private class SymbolLayout(
     get() = role == SymbolRole.Base && part == null
 
   /** [piece], a whole icon, as its separate parts. */
-  private fun split(piece: Piece): List<Piece> =
-    symbols.partsOf(piece.icon).map { group ->
+  private fun split(piece: Piece): List<Piece> {
+    val groups = symbols.partsOf(piece.icon)
+    require(groups.sumOf { it.contours.size } == piece.contours.size) {
+      "'${piece.icon}' is drawn from different shapes when it is round, so it has no parts there"
+    }
+    return groups.map { group ->
       piece.copy(part = group.part.index, contours = group.contours.map { piece.contours[it] })
     }
+  }
 
   private fun turned(node: SymbolNode.Turned, base: List<Piece>): List<Piece> {
     turned += node.angle
@@ -485,15 +490,15 @@ private class SymbolLayout(
     val animated = roundnessIndex in indices
     if (!animated && roundness == 0f) return sharp
     val other = contours(rounded, name, weight)
-    if (!animated && roundness == 1f) return other
+    // An icon drawn from different shapes in the two styles still has each style's own outline.
+    if (!animated && roundness == 1f && sharp.size != other.size) return other
     require(sharp.size == other.size) {
       "'$name' has ${sharp.size} parts in one style and ${other.size} in the other, " +
         "so its roundness cannot be animated"
     }
     val rest = rest(weight)
     // A contour that fills a hole is a single point when the icon is not filled, so look at it
-    // filled
-    // as well.
+    // filled as well.
     val places =
       if (FILL_AXIS !in axes) listOf(rest)
       else {
@@ -501,7 +506,9 @@ private class SymbolLayout(
           rest.copyOf().also { it[font.axes.indexOfFirst { a -> a.tag == FILL_AXIS }] = 1f }
         listOf(rest, filled)
       }
+    // In the sharp font's order, which is what the parts go by.
     val pairs = pair(sharp, other, places)
+    if (!animated && roundness == 1f) return pairs.map { it.second }
     return pairs.map { (a, b) ->
       blendContours(a, b, places) { p, q ->
         if (animated) FormPoint(blend(p.x, q.x), blend(p.y, q.y))

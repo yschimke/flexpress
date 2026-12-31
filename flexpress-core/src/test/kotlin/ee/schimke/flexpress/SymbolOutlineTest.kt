@@ -199,6 +199,26 @@ val SymbolOutlineTest by testSuite {
     }
   }
 
+  testSuite("a part is the same shape at any fixed roundness") {
+    for (icon in listOf("wifi", "schedule", "notifications", "priority_high", "settings")) {
+      for (roundness in listOf(0f, 50f, 100f)) {
+        test("$icon at $roundness") {
+          val layers =
+            materialSymbols
+              .outline(Symbol(icon).inParts(), emptyList(), mapOf(ROUNDNESS_AXIS to roundness))
+              .layers
+          val parts = materialSymbols.parts(icon)
+          assertThat(layers).hasSize(parts.size)
+          for ((layer, part) in layers.zip(parts)) {
+            val box = layer.area(emptyMap()).bounds2D
+            assertThat(box.centerX / EM).isWithin(0.03).of((part.left + part.right) / 2.0)
+            assertThat(box.centerY / EM).isWithin(0.03).of((part.top + part.bottom) / 2.0)
+          }
+        }
+      }
+    }
+  }
+
   test("turning a part twice turns the hole it makes twice") {
     val clock = Symbol("schedule")
     val fill = mapOf("FILL" to 1f)
