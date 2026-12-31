@@ -444,7 +444,7 @@
     "functionName": "RemoteSymbolsPreview",
     "module": "flexpress-remote",
     "renderBasename": "RemoteSymbolsPreview-3cf9aafe.gif",
-    "sha256": "e41fc583c34c2ee2c07daaaf6555c1873e7c0c5eb18579839be2d428d83a25a8",
+    "sha256": "b14671ebcb360dbab0d48c472fb86e45343719dc909b83e9b1bd618166e66105",
     "sourceFile": "src/debug/kotlin/ee/schimke/flexpress/RemoteSymbolPreviews.kt"
   },
   "flexpress-remote/ee.schimke.flexpress.VariableFontPreviewsKt.HelloRoundness0Preview": {
