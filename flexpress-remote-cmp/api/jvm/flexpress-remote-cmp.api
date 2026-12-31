@@ -1,0 +1,24 @@
+public final class ee/schimke/flexpress/cmp/RemoteVariableFontStringTextKt {
+	public static final fun RemoteVariableFontText (Lee/schimke/composeai/rccreation/compose/state/RemoteString;ILee/schimke/flexpress/cmp/VariableFontGlyphs;Lee/schimke/composeai/rccreation/compose/state/RemoteDp;Lee/schimke/composeai/rccreation/compose/modifier/RemoteModifier;Lee/schimke/composeai/rccreation/compose/state/RemoteColor;Landroidx/compose/runtime/Composer;II)V
+	public static final fun RemoteVariableFontText (Lee/schimke/composeai/rccreation/compose/state/RemoteString;Ljava/lang/String;ILee/schimke/flexpress/VariableFont;Ljava/util/Map;Lee/schimke/composeai/rccreation/compose/state/RemoteDp;Lee/schimke/composeai/rccreation/compose/modifier/RemoteModifier;Lee/schimke/composeai/rccreation/compose/state/RemoteColor;Ljava/util/Map;Ljava/util/Map;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberVariableFontGlyphs (Lee/schimke/flexpress/VariableFont;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Landroidx/compose/runtime/Composer;II)Lee/schimke/flexpress/cmp/VariableFontGlyphs;
+}
+
+public final class ee/schimke/flexpress/cmp/RemoteVariableFontTextKt {
+	public static final fun RemoteVariableFontText (Lee/schimke/flexpress/VariableTextOutline;Ljava/util/Map;Lee/schimke/composeai/rccreation/compose/state/RemoteDp;Lee/schimke/composeai/rccreation/compose/modifier/RemoteModifier;Lee/schimke/composeai/rccreation/compose/state/RemoteColor;Landroidx/compose/runtime/Composer;II)V
+	public static final fun RemoteVariableFontText (Ljava/lang/String;Lee/schimke/flexpress/VariableFont;Ljava/util/Map;Lee/schimke/composeai/rccreation/compose/state/RemoteDp;Lee/schimke/composeai/rccreation/compose/modifier/RemoteModifier;Lee/schimke/composeai/rccreation/compose/state/RemoteColor;Ljava/util/Map;Ljava/util/Map;FLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class ee/schimke/flexpress/cmp/RemoteVariableSymbolKt {
+	public static final fun RemoteVariableSymbol (Lee/schimke/flexpress/Symbol;Lee/schimke/flexpress/SymbolFont;Lee/schimke/composeai/rccreation/compose/state/RemoteDp;Lee/schimke/composeai/rccreation/compose/modifier/RemoteModifier;Lee/schimke/composeai/rccreation/compose/state/RemoteFloat;Ljava/util/Map;Lee/schimke/composeai/rccreation/compose/state/RemoteColor;Ljava/util/Map;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun RemoteVariableSymbol (Lee/schimke/flexpress/SymbolOutline;Lee/schimke/composeai/rccreation/compose/state/RemoteDp;Lee/schimke/composeai/rccreation/compose/modifier/RemoteModifier;Ljava/util/Map;Lee/schimke/composeai/rccreation/compose/state/RemoteColor;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ee/schimke/flexpress/cmp/RemoteVariableSymbolToggleKt {
+	public static final fun RemoteVariableSymbolToggle (Lee/schimke/flexpress/Symbol;Lee/schimke/flexpress/SymbolFont;Lee/schimke/composeai/rccreation/compose/state/RemoteBoolean;Lee/schimke/composeai/rccreation/compose/state/RemoteDp;Lee/schimke/composeai/rccreation/compose/modifier/RemoteModifier;Lee/schimke/composeai/rccreation/compose/action/RemoteAction;Ljava/util/Map;Lee/schimke/composeai/rccreation/compose/state/RemoteAnimationSpec;Lee/schimke/composeai/rccreation/compose/state/RemoteColor;Ljava/util/Map;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class ee/schimke/flexpress/cmp/VariableFontGlyphs {
+	public static final field $stable I
+}
+

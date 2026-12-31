@@ -50,6 +50,7 @@ PLAYER = (
 # The guides, in the order of the menu: the file, its page, and its name in the menu.
 GUIDES = [
     ("flexpress-remote/README.md", "remote-compose.html", "Remote Compose"),
+    ("flexpress-remote-cmp/README.md", "remote-compose-cmp.html", "Remote Compose (CMP)"),
     ("flexpress-compose/README.md", "compose-ui.html", "Compose UI"),
     ("docs/symbols.md", "symbols-guide.html", "Symbols"),
     ("flexpress-material-symbols/README.md", "symbol-names.html", "Symbol names"),

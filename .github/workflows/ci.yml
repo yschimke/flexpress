@@ -55,7 +55,7 @@ jobs:
       - name: Format
         run: ./gradlew ktfmtCheck
       - name: API
-        run: ./gradlew metalavaCheckCompatibility
+        run: ./gradlew metalavaCheckCompatibility checkKotlinAbi
       - name: Test
         run: ./gradlew test
       - name: Lint

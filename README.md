@@ -6,7 +6,9 @@ re-instancing a font: the font's own variation model, evaluated as the text is d
 **[Try it in your browser](https://yschimke.github.io/flexpress/)**: live demos of the text, the icons and the effects.
 
 - `flexpress-core`: a small variable-font reader and the precomputed text outline.
-- `flexpress-remote`: Remote Compose (`RemoteVariableFontText`).
+- `flexpress-remote`: Remote Compose (`RemoteVariableFontText`), for AndroidX's creation library.
+- [`flexpress-remote-cmp`](flexpress-remote-cmp/README.md): the same for rc-players' Compose
+  Multiplatform creation library, on Android and the desktop.
 - `flexpress-compose`: Jetpack Compose UI (`VariableFontText`).
 - `flexpress-codegen`: work an outline out at build time so the app needs no font
   ([recipe](flexpress-codegen/README.md)).
@@ -118,8 +120,9 @@ rest with `location`. See [How](flexpress-remote/README.md#how).
 
 ## Using
 
-Published to Maven Central as `ee.schimke.flexpress:flexpress-remote`, `flexpress-compose`,
-`flexpress-core`, `flexpress-codegen` and `flexpress-material-symbols`, all at one version.
+Published to Maven Central as `ee.schimke.flexpress:flexpress-remote`, `flexpress-remote-cmp`,
+`flexpress-compose`, `flexpress-core`, `flexpress-codegen` and `flexpress-material-symbols`, all at
+one version.
 
 ## Building
 

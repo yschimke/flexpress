@@ -24,6 +24,9 @@ include(":flexpress-core")
 // Remote Compose: RemoteVariableFontText.
 include(":flexpress-remote")
 
+// flexpress-remote for rc-players' Compose Multiplatform creation library, from the same source.
+include(":flexpress-remote-cmp")
+
 // Jetpack Compose UI: VariableFontText.
 include(":flexpress-compose")
 

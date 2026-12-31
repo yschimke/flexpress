@@ -11,7 +11,8 @@ own variation model and evaluates it as the text is drawn.
 | Module | What |
 | --- | --- |
 | `flexpress-core` | JVM: the variable-font reader, the variation model and `VariableTextOutline` |
-| `flexpress-remote` | Remote Compose: `RemoteVariableFontText` |
+| `flexpress-remote` | Remote Compose, on AndroidX's creation library: `RemoteVariableFontText` |
+| `flexpress-remote-cmp` | The same source on rc-players' CMP creation library (JVM and Android) |
 | `flexpress-compose` | Compose UI: `VariableFontText` |
 | `flexpress-codegen` | JVM: generates an outline or an icon font's names as Kotlin source at build time |
 | `flexpress-material-symbols` | JVM: `MaterialSymbols`, a generated `Symbol` for every icon name |
@@ -39,7 +40,12 @@ Declarations shared between modules but not meant for apps are public behind
   wildcard (`'*FooTest*'`).
 - **The public API is tracked.** A change to it updates the module's `api/current.api`:
   `./gradlew metalavaGenerateSignature` (core) or `metalavaGenerateSignatureRelease` (Android
-  modules). CI runs `metalavaCheckCompatibility`.
+  modules). CI runs `metalavaCheckCompatibility`. `flexpress-remote-cmp` is multiplatform and uses
+  Kotlin's own dumps instead: `./gradlew updateKotlinAbi`, checked by `checkKotlinAbi`.
+- **`flexpress-remote-cmp` has no copy of the code.** It is generated from `flexpress-remote`'s main
+  source with the packages replaced, so a change there changes both. What the libraries do
+  differently goes in its `Writer.kt`. Add a new composable to its `BindingContent.kt`, which
+  `BindingParityTest` draws with both.
 - **Regenerate the generated previews** after changing the outline encoding or the code generator:
   `CODEGEN_WRITE=1 ./gradlew :flexpress-remote:testDebugUnitTest --tests '*VariableFontCodegenTest*'`.
 - **The Rust crate follows the Kotlin.** `flexpress-rust` is built by `cargo`, not Gradle. After
