@@ -31,8 +31,8 @@ import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
 import androidx.compose.remote.creation.compose.layout.RemoteTime
 import androidx.compose.remote.creation.compose.state.RemoteFloat
 import androidx.compose.remote.creation.compose.state.abs
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rememberNamedRemoteFloat
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.RemoteDocumentPlayer
@@ -132,7 +132,7 @@ fun VariableFontTweenTextPreview(
         font = font,
         axis = axis,
         value = axisValue,
-        fontSize = fontSize.asRdp(),
+        fontSize = fontSize.rdp,
         color = color.rc,
         location = location,
         kerningLocation = kerningLocation,
@@ -180,7 +180,7 @@ fun VariableFontTextPreview(
         text = text,
         font = font,
         axes = axes,
-        fontSize = fontSize.asRdp(),
+        fontSize = fontSize.rdp,
         color = color.rc,
         location = location,
         kerningLocation = kerningLocation,
@@ -311,7 +311,7 @@ fun VariableFontSelfAnimatedPreview(
         text = text,
         font = font,
         axes = axes(),
-        fontSize = fontSize.asRdp(),
+        fontSize = fontSize.rdp,
         color = color.rc,
       )
     }

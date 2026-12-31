@@ -22,8 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.remote.creation.compose.layout.RemoteTime
 import androidx.compose.remote.creation.compose.state.RemoteFloat
 import androidx.compose.remote.creation.compose.state.RemoteString
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.toRemoteString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -139,7 +139,7 @@ fun RemoteStringClockPreview() {
       maxLength = 5,
       font = font,
       axes = mapOf("wght" to sweep(100f, 1000f, 4f)),
-      fontSize = 32.dp.asRdp(),
+      fontSize = 32.rdp,
       color = Color.White.rc,
     )
   }

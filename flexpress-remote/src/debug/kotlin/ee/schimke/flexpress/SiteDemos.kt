@@ -171,7 +171,7 @@ internal val siteDemos: List<SiteDemo> =
       ReadingScene(it.symbols)
     },
     SiteDemo("curved-clock", "A clock's digits bent around a circle", 224, 224) {
-      Stage { CurvedClock(it.robotoFlex, fontSize = 44.dp, radius = 62.dp) }
+      Stage { CurvedClock(it.robotoFlex, fontSize = 44.rdp, radius = 62.rdp) }
     },
     effect("baseline-wave", "Digits riding a wave") { BaselineWaveEffect(it) },
     effect("wave-warp", "Digits rippling like water") { WaveWarpEffect(it) },

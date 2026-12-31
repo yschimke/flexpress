@@ -27,8 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.remote.core.CoreDocument
 import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
 import androidx.compose.remote.creation.compose.state.RemoteFloat
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rememberNamedRemoteFloat
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.RemoteDocumentPlayer
@@ -90,7 +90,7 @@ internal class SimplifiedOutlineTestContent :
             Column(Modifier.background(Color.Black)) {
               outlines.forEach { (tag, outline) ->
                 Player(tag, axes) { a ->
-                  RemoteVariableFontText(outline, a, sizeDp.dp.asRdp(), color = Color.White.rc)
+                  RemoteVariableFontText(outline, a, sizeDp.rdp, color = Color.White.rc)
                 }
               }
             }

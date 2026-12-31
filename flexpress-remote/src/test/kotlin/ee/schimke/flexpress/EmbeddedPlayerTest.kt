@@ -28,12 +28,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.remote.creation.RemotePath
 import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
+import androidx.compose.remote.creation.compose.capture.writer
 import androidx.compose.remote.creation.compose.layout.RemoteCanvas
 import androidx.compose.remote.creation.compose.modifier.RemoteModifier
 import androidx.compose.remote.creation.compose.modifier.size
 import androidx.compose.remote.creation.compose.state.RemoteFloat
 import androidx.compose.remote.creation.compose.state.RemoteString
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
 import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rf
@@ -181,7 +181,7 @@ internal class EmbeddedPlayerTestContent :
               TEXT,
               googleSansFlex.font,
               a,
-              SIZE.dp.asRdp(),
+              SIZE.rdp,
               color = Color.White.rc,
             )
           }
@@ -194,7 +194,7 @@ internal class EmbeddedPlayerTestContent :
               robotoFlex.font,
               "wght",
               a.getValue("wght"),
-              SIZE.dp.asRdp(),
+              SIZE.rdp,
               color = Color.White.rc,
             )
           }
@@ -202,7 +202,7 @@ internal class EmbeddedPlayerTestContent :
 
         test("generated outline") {
           compare(listOf("wght")) { a ->
-            HamburgWght(a.getValue("wght"), SIZE.dp.asRdp(), color = Color.White.rc)
+            HamburgWght(a.getValue("wght"), SIZE.rdp, color = Color.White.rc)
           }
         }
 
@@ -215,7 +215,7 @@ internal class EmbeddedPlayerTestContent :
               maxLength = 8,
               font = robotoFlex.font,
               axes = a,
-              fontSize = SIZE.dp.asRdp(),
+              fontSize = SIZE.rdp,
               color = Color.White.rc,
             )
           }
@@ -228,9 +228,8 @@ internal class EmbeddedPlayerTestContent :
         test("tween of a tween") {
           compare(listOf("wght")) { a ->
             RemoteCanvas(RemoteModifier.size(80.rdp, 32.rdp)) {
-              val w = remoteComposeCreationState.document
-              val t =
-                (a.getValue("wght") / 1000f).getFloatIdForCreationState(remoteComposeCreationState)
+              val w = remoteComposeCreationState.writer
+              val t = remoteComposeCreationState.getFloatId(a.getValue("wght") / 1000f)
               fun box(width: Float) =
                 RemotePath().apply {
                   moveTo(10f, 10f)
@@ -250,7 +249,7 @@ internal class EmbeddedPlayerTestContent :
 
 @Composable
 private fun text(axes: Map<String, RemoteFloat>) =
-  RemoteVariableFontText(TEXT, robotoFlex.font, axes, SIZE.dp.asRdp(), color = Color.White.rc)
+  RemoteVariableFontText(TEXT, robotoFlex.font, axes, SIZE.rdp, color = Color.White.rc)
 
 private fun diff(a: Bitmap, b: Bitmap): Pair<Int, Int> {
   var max = 0

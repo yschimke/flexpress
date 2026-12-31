@@ -71,7 +71,7 @@
                 .createReference()
             }
           }
-        val ids = forms.map { it.getFloatIdForCreationState(state) }
+        val ids = forms.map { state.getFloatId(it) }
         val coordinates =
           FloatArray(slots.size) { if (slots[it] < 0) literals[it] else ids[slots[it]] }
         drawPath(path(coordinates), paint)

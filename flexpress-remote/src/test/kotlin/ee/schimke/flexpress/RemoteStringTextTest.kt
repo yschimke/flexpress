@@ -26,8 +26,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
 import androidx.compose.remote.creation.compose.state.RemoteString
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.RemoteDocumentPlayer
 import androidx.compose.runtime.Composable
@@ -75,7 +75,7 @@ internal class RemoteStringTextTestContent :
                   maxLength,
                   font,
                   axes.mapValues { it.value.rf * 1f },
-                  SIZE.dp.asRdp(),
+                  SIZE.rdp,
                   color = Color.White.rc,
                 )
               }
@@ -85,7 +85,7 @@ internal class RemoteStringTextTestContent :
                     text,
                     font,
                     axes.mapValues { it.value.rf * 1f },
-                    SIZE.dp.asRdp(),
+                    SIZE.rdp,
                     color = Color.White.rc,
                   )
                 }

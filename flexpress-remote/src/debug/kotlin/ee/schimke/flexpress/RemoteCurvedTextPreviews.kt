@@ -21,12 +21,13 @@ import android.icu.text.DecimalFormat
 import androidx.compose.foundation.layout.size
 import androidx.compose.remote.creation.compose.layout.RemoteComposable
 import androidx.compose.remote.creation.compose.layout.RemoteTime
+import androidx.compose.remote.creation.compose.state.RemoteDp
 import androidx.compose.remote.creation.compose.state.RemoteFloat
 import androidx.compose.remote.creation.compose.state.RemoteString
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.cos
 import androidx.compose.remote.creation.compose.state.floor
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.creation.compose.state.toRemoteString
 import androidx.compose.runtime.Composable
@@ -35,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ee.schimke.composeai.preview.AnimatedPreview
 import ee.schimke.flexpress.remote.R
@@ -72,7 +72,11 @@ private fun clockText(seconds: RemoteFloat): RemoteString {
 @SuppressLint("RestrictedApi")
 @Composable
 @RemoteComposable
-internal fun CurvedClock(font: VariableFont, fontSize: Dp = 20.dp, radius: Dp = 78.dp) {
+internal fun CurvedClock(
+  font: VariableFont,
+  fontSize: RemoteDp = 20.rdp,
+  radius: RemoteDp = 78.rdp,
+) {
   val seconds = RemoteTime().ContinuousSec() % 4f * 2.5f + (9 * 3600 + 59 * 60 + 55).toFloat()
   val axes = mapOf("wght" to sweep(400f, 800f, 4f))
   val glyphs = rememberVariableFontGlyphs(font, "0123456789:", axes)
@@ -80,8 +84,8 @@ internal fun CurvedClock(font: VariableFont, fontSize: Dp = 20.dp, radius: Dp = 
     text = clockText(seconds),
     maxLength = 8,
     glyphs = glyphs,
-    fontSize = fontSize.asRdp(),
-    radius = radius.asRdp(),
+    fontSize = fontSize,
+    radius = radius,
     tabularFigures = true,
     growLeadingGlyph = true,
     color = Color.White.rc,
@@ -144,7 +148,7 @@ internal fun BaselineWaveEffect(font: VariableFont) {
     minutesSeconds(),
     5,
     glyphs,
-    34.dp.asRdp(),
+    34.rdp,
     phase = loopSeconds(2f) * 3.1416f,
     wavelength = 120.dp,
     color = Color(0xFF72EFDD),
@@ -167,7 +171,7 @@ internal fun WaveWarpEffect(font: VariableFont) {
     minutesSeconds(),
     5,
     glyphs,
-    40.dp.asRdp(),
+    40.rdp,
     phase = loopSeconds(2f) * 3.1416f,
     color = Color(0xFF4FACFE),
   )
@@ -190,7 +194,7 @@ internal fun RangeWaveEffect(font: VariableFont) {
     baseLocation = mapOf("wght" to 200f, "wdth" to 65f),
     peakLocation = mapOf("wght" to 950f, "wdth" to 135f),
     center = loopSeconds(2f) / 2f,
-    fontSize = 36.dp.asRdp(),
+    fontSize = 36.rdp,
     color = Color(0xFFF093FB),
   )
 }
@@ -210,7 +214,7 @@ internal fun KineticCascadeEffect(font: VariableFont) {
     5,
     font,
     progress = loopSeconds(2f) / 2f,
-    fontSize = 34.dp.asRdp(),
+    fontSize = 34.rdp,
     color = Color(0xFFFFD166),
   )
 }
@@ -233,7 +237,7 @@ internal fun WigglyEffect(font: VariableFont) {
     lowLocation = mapOf("wght" to 350f),
     highLocation = mapOf("wght" to 850f),
     timeSeconds = loopSeconds(2f),
-    fontSize = 36.dp.asRdp(),
+    fontSize = 36.rdp,
     color = Color(0xFFEF476F),
   )
 }
@@ -252,7 +256,7 @@ internal fun TrimPathEffect(font: VariableFont) {
     minutesSeconds(),
     5,
     glyphs,
-    40.dp.asRdp(),
+    40.rdp,
     endFraction = loopSeconds(2f) / 2f,
     fillAlpha = 0.15f,
     strokeColor = Color(0xFF00F2FE),
@@ -275,7 +279,7 @@ internal fun EchoEffect(font: VariableFont) {
       val weight = (cos(t * 3.1416f) * -0.5f + 0.5f) * 600f + 300f
       rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to weight))
     }
-  RemoteVariableFontEchoText(minutesSeconds(), 5, lags, 34.dp.asRdp())
+  RemoteVariableFontEchoText(minutesSeconds(), 5, lags, 34.rdp)
 }
 
 @Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 100)
@@ -289,7 +293,7 @@ fun RemoteEffectEchoAnimatedPreview() =
 @RemoteComposable
 internal fun GlitchEffect(font: VariableFont) {
   val glyphs = rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to 800f.rf))
-  RemoteVariableFontGlitchText(minutesSeconds(), 5, glyphs, 40.dp.asRdp(), time = loopSeconds(2f))
+  RemoteVariableFontGlitchText(minutesSeconds(), 5, glyphs, 40.rdp, time = loopSeconds(2f))
 }
 
 @Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 90)
@@ -306,7 +310,7 @@ internal fun ShimmerEffect(font: VariableFont) {
     minutesSeconds(),
     5,
     glyphs,
-    42.dp.asRdp(),
+    42.rdp,
     sweepProgress = loopSeconds(2f) / 2f,
   )
 }
@@ -322,7 +326,7 @@ fun RemoteEffectShimmerAnimatedPreview() = RemoteEffectPreview { font -> Shimmer
 internal fun NeonEffect(font: VariableFont) {
   val glyphs =
     rememberVariableFontGlyphs(font, CLOCK_CHARACTERS, mapOf("wght" to sweep(350f, 850f, 2f)))
-  RemoteVariableFontNeonText(minutesSeconds(), 5, glyphs, 38.dp.asRdp())
+  RemoteVariableFontNeonText(minutesSeconds(), 5, glyphs, 38.rdp)
 }
 
 @Preview(backgroundColor = 0xff0b0c10, showBackground = true, widthDp = 260, heightDp = 100)
@@ -345,7 +349,7 @@ internal fun EmbossEffect(font: VariableFont) {
     minutesSeconds(),
     5,
     glyphs,
-    46.dp.asRdp(),
+    46.rdp,
     lightAngleDegrees = loopSeconds(4f) * 90f - 180f,
     depth = 2.dp,
     elevation = 3.dp,
@@ -378,7 +382,7 @@ internal fun PathWarpEffect(font: VariableFont) {
     minutesSeconds(),
     5,
     glyphs,
-    34.dp.asRdp(),
+    34.rdp,
     path,
     offset = loopSeconds(3f) / 3f * 0.5f,
     color = Color(0xFFB5179E),

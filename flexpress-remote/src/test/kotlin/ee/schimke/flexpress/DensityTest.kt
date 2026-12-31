@@ -27,8 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.remote.core.CoreDocument
 import androidx.compose.remote.creation.compose.capture.RemoteDensity
 import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rememberNamedRemoteFloat
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.RemoteDocumentPlayer
@@ -72,7 +72,7 @@ internal class DensityTestContent :
               TEXT,
               testFonts[1].font,
               mapOf("wght" to wght),
-              SIZE.dp.asRdp(),
+              SIZE.rdp,
               color = Color.White.rc,
             )
           }
@@ -131,8 +131,8 @@ internal class DensityTestContent :
       {
         test("pixel size is known only for constants") {
           val constant = RemoteDensity(2f.rf, 1f.rf)
-          assertThat(constantPixelSize(22.dp.asRdp(), constant)).isEqualTo(44f)
-          assertThat(constantPixelSize(22.dp.asRdp(), RemoteDensity.Host)).isNull()
+          assertThat(constantPixelSize(22.rdp, constant)).isEqualTo(44f)
+          assertThat(constantPixelSize(22.rdp, RemoteDensity.Host)).isNull()
         }
 
         test("host density draws the same as constant") {

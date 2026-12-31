@@ -25,8 +25,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
 import androidx.compose.remote.creation.compose.state.RemoteString
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.RemoteDocumentPlayer
 import androidx.compose.runtime.Composable
@@ -143,7 +143,7 @@ internal class RemoteTextEffectsTestContent :
                     location,
                     location,
                     center = 0f.rf,
-                    fontSize = 24.dp.asRdp(),
+                    fontSize = 24.rdp,
                     peakOffsetY = 0.dp,
                     peakScale = scale,
                   )
@@ -170,8 +170,8 @@ private val effects: List<Pair<String, @Composable () -> Unit>> =
           live(),
           8,
           glyphs(),
-          16.dp.asRdp(),
-          radius = 30.dp.asRdp(),
+          16.rdp,
+          radius = 30.rdp,
           tabularFigures = true,
           growLeadingGlyph = true,
           color = Color.White.rc,
@@ -179,11 +179,11 @@ private val effects: List<Pair<String, @Composable () -> Unit>> =
       },
     "baselineWave" to
       {
-        RemoteVariableFontBaselineWaveText(live(), 5, glyphs(), 18.dp.asRdp(), phase = 1f.rf)
+        RemoteVariableFontBaselineWaveText(live(), 5, glyphs(), 18.rdp, phase = 1f.rf)
       },
     "waveWarp" to
       {
-        RemoteVariableFontWaveWarpText(live(), 5, glyphs(), 18.dp.asRdp(), phase = 1f.rf)
+        RemoteVariableFontWaveWarpText(live(), 5, glyphs(), 18.rdp, phase = 1f.rf)
       },
     "pathWarp" to
       {
@@ -192,7 +192,7 @@ private val effects: List<Pair<String, @Composable () -> Unit>> =
             moveTo(0f, 20f)
             quadraticTo(60f, -10f, 120f, 20f)
           }
-        RemoteVariableFontPathWarpText(live(), 5, glyphs(), 16.dp.asRdp(), path)
+        RemoteVariableFontPathWarpText(live(), 5, glyphs(), 16.rdp, path)
       },
     "rangeWave" to
       {
@@ -204,7 +204,7 @@ private val effects: List<Pair<String, @Composable () -> Unit>> =
           mapOf("wght" to 200f),
           mapOf("wght" to 900f),
           center = 0.5f.rf,
-          fontSize = 18.dp.asRdp(),
+          fontSize = 18.rdp,
         )
       },
     "kineticCascade" to
@@ -215,7 +215,7 @@ private val effects: List<Pair<String, @Composable () -> Unit>> =
           5,
           font,
           progress = 0.3f.rf,
-          fontSize = 18.dp.asRdp(),
+          fontSize = 18.rdp,
         )
       },
     "wiggly" to
@@ -228,33 +228,33 @@ private val effects: List<Pair<String, @Composable () -> Unit>> =
           mapOf("wght" to 300f),
           mapOf("wght" to 800f),
           timeSeconds = 0.5f.rf,
-          fontSize = 18.dp.asRdp(),
+          fontSize = 18.rdp,
         )
       },
     "trimPath" to
       {
-        RemoteVariableFontTrimPathText(live(), 5, glyphs(), 18.dp.asRdp(), endFraction = 0.7f.rf)
+        RemoteVariableFontTrimPathText(live(), 5, glyphs(), 18.rdp, endFraction = 0.7f.rf)
       },
     "echo" to
       {
-        RemoteVariableFontEchoText(live(), 5, listOf(glyphs(), glyphs(500f)), 18.dp.asRdp())
+        RemoteVariableFontEchoText(live(), 5, listOf(glyphs(), glyphs(500f)), 18.rdp)
       },
     "glitch" to
       {
-        RemoteVariableFontGlitchText(live(), 5, glyphs(), 18.dp.asRdp(), time = 0.4f.rf)
+        RemoteVariableFontGlitchText(live(), 5, glyphs(), 18.rdp, time = 0.4f.rf)
       },
     "shimmer" to
       {
-        RemoteVariableFontShimmerText(live(), 5, glyphs(), 18.dp.asRdp(), sweepProgress = 0.5f.rf)
+        RemoteVariableFontShimmerText(live(), 5, glyphs(), 18.rdp, sweepProgress = 0.5f.rf)
       },
-    "neon" to { RemoteVariableFontNeonText(live(), 5, glyphs(), 18.dp.asRdp()) },
+    "neon" to { RemoteVariableFontNeonText(live(), 5, glyphs(), 18.rdp) },
     "emboss" to
       {
         RemoteVariableFontEmbossText(
           live(),
           5,
           glyphs(),
-          18.dp.asRdp(),
+          18.rdp,
           lightAngleDegrees = (-135f).rf,
         )
       },

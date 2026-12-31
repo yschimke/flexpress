@@ -25,8 +25,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rememberNamedRemoteFloat
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.RemoteDocumentPlayer
@@ -69,7 +69,7 @@ internal class LiveUpdateTestContent :
                   font,
                   axis,
                   v,
-                  SIZE.dp.asRdp(),
+                  SIZE.rdp,
                   color = Color.White.rc,
                 )
               }
@@ -78,7 +78,7 @@ internal class LiveUpdateTestContent :
                   TEXT,
                   font,
                   mapOf(axis to v),
-                  SIZE.dp.asRdp(),
+                  SIZE.rdp,
                   color = Color.White.rc,
                   // Exact, like the tween's key outlines.
                   tolerancePixels = 0f,

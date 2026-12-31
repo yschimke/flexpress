@@ -26,6 +26,7 @@ import androidx.compose.remote.core.operations.ConditionalOperations
 import androidx.compose.remote.core.operations.Utils
 import androidx.compose.remote.core.operations.utilities.AnimatedFloatExpression as E
 import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
+import androidx.compose.remote.creation.compose.capture.writer
 import androidx.compose.remote.creation.compose.layout.RemoteCanvas
 import androidx.compose.remote.creation.compose.layout.RemoteOffset
 import androidx.compose.remote.creation.compose.layout.RemoteSize
@@ -33,10 +34,10 @@ import androidx.compose.remote.creation.compose.modifier.RemoteModifier
 import androidx.compose.remote.creation.compose.modifier.size
 import androidx.compose.remote.creation.compose.state.RemoteBitmapFont
 import androidx.compose.remote.creation.compose.state.RemoteFloat
+import androidx.compose.remote.creation.compose.state.RemoteImageBitmap
 import androidx.compose.remote.creation.compose.state.RemotePaint
 import androidx.compose.remote.creation.compose.state.RemoteString
 import androidx.compose.remote.creation.compose.state.min
-import androidx.compose.remote.creation.compose.state.rb
 import androidx.compose.remote.creation.compose.state.rc
 import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rf
@@ -100,7 +101,7 @@ internal class PlayerLoopProbeTestContent :
     } asContextForEach
       {
         test("loop bodies read their index text and measures") {
-          val pixel = ImageBitmap(1, 1).rb
+          val pixel = RemoteImageBitmap(ImageBitmap(1, 1))
           // 'a' is 1 wide, 'b' 2, 'c' 3: a bar's height says which character a slot read.
           val font =
             RemoteBitmapFont(
@@ -166,7 +167,7 @@ internal class PlayerLoopProbeTestContent :
          * second reads the advances before it with `A_SUM_TILL`.
          */
         test("a dynamic array gives each slot its pen") {
-          val pixel = ImageBitmap(1, 1).rb
+          val pixel = RemoteImageBitmap(ImageBitmap(1, 1))
           val font =
             RemoteBitmapFont(
               "abc"
@@ -182,9 +183,9 @@ internal class PlayerLoopProbeTestContent :
                 // its own
                 // operations to write later, which would put these array writes outside their loop.
                 val state = remoteComposeCreationState
-                val writer = state.document
+                val writer = state.writer
                 val text = RemoteString.createNamedRemoteString("text", "")
-                val id = { v: RemoteFloat -> v.getFloatIdForCreationState(state) }
+                val id = { v: RemoteFloat -> state.getFloatId(v) }
                 writer.rcPaint.setColor(android.graphics.Color.BLACK).commit()
                 writer.drawRect(0f, 0f, 400f, 400f)
                 val advances = writer.addDynamicFloatArray(8f)
@@ -246,7 +247,7 @@ internal class PlayerLoopProbeTestContent :
             val doc = rememberRemoteDocument {
               RemoteCanvas(RemoteModifier.size(400.rdp)) {
                 val state = remoteComposeCreationState
-                val writer = state.document
+                val writer = state.writer
                 writer.rcPaint.setColor(android.graphics.Color.BLACK).commit()
                 writer.drawRect(0f, 0f, 400f, 400f)
                 writer.rcPaint.setColor(android.graphics.Color.WHITE).commit()
@@ -287,7 +288,7 @@ internal class PlayerLoopProbeTestContent :
             val doc = rememberRemoteDocument {
               RemoteCanvas(RemoteModifier.size(400.rdp)) {
                 val state = remoteComposeCreationState
-                val writer = state.document
+                val writer = state.writer
                 writer.rcPaint.setColor(android.graphics.Color.BLACK).commit()
                 writer.drawRect(0f, 0f, 400f, 400f)
                 writer.rcPaint.setColor(android.graphics.Color.WHITE).commit()
@@ -328,7 +329,7 @@ internal class PlayerLoopProbeTestContent :
             val doc = rememberRemoteDocument {
               RemoteCanvas(RemoteModifier.size(400.rdp)) {
                 val state = remoteComposeCreationState
-                val writer = state.document
+                val writer = state.writer
                 writer.rcPaint.setColor(android.graphics.Color.BLACK).commit()
                 writer.drawRect(0f, 0f, 400f, 400f)
                 writer.rcPaint.setColor(android.graphics.Color.WHITE).commit()

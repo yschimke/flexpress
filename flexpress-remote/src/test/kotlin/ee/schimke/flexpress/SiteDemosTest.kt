@@ -41,7 +41,7 @@ internal class SiteDemosTestContent :
         val fonts = SiteFonts(context)
         // Sizes stay in dp, for the page's player to scale to any screen.
         val bytes =
-          captureSingleRemoteDocument(context, remoteDensity = RemoteDensity.Host) {
+          captureSingleRemoteDocument(context, density = RemoteDensity.Host) {
               demo.content(fonts)
             }
             .bytes

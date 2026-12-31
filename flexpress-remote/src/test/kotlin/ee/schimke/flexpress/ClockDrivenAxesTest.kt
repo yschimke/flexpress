@@ -30,8 +30,8 @@ import androidx.compose.remote.core.RemoteClock
 import androidx.compose.remote.core.SystemClock
 import androidx.compose.remote.creation.compose.capture.rememberRemoteDocument
 import androidx.compose.remote.creation.compose.state.RemoteFloat
-import androidx.compose.remote.creation.compose.state.asRdp
 import androidx.compose.remote.creation.compose.state.rc
+import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.player.compose.ExperimentalRemotePlayerApi
 import androidx.compose.remote.player.compose.RemoteComposePlayerFlags
@@ -177,7 +177,7 @@ internal class ClockDrivenAxesTestContent :
                 TEXT,
                 font,
                 mapOf("wght" to sweep(100f, 1000f, 4f), "slnt" to sweep(0f, -10f, 6f)),
-                SIZE.dp.asRdp(),
+                SIZE.rdp,
                 color = Color.White.rc,
               )
             },
@@ -189,7 +189,7 @@ internal class ClockDrivenAxesTestContent :
                   "wght" to constant(sweepAt(100f, 1000f, 4f, s)),
                   "slnt" to constant(sweepAt(0f, -10f, 6f, s)),
                 ),
-                SIZE.dp.asRdp(),
+                SIZE.rdp,
                 color = Color.White.rc,
               )
             },
@@ -205,7 +205,7 @@ internal class ClockDrivenAxesTestContent :
                 TEXT,
                 font,
                 mapOf("wght" to sweep(100f, 1000f, 4f)),
-                SIZE.dp.asRdp(),
+                SIZE.rdp,
                 color = Color.White.rc,
               )
             },
@@ -214,7 +214,7 @@ internal class ClockDrivenAxesTestContent :
                 TEXT,
                 font,
                 mapOf("wght" to constant(sweepAt(100f, 1000f, 4f, s))),
-                SIZE.dp.asRdp(),
+                SIZE.rdp,
                 color = Color.White.rc,
               )
             },
@@ -231,7 +231,7 @@ internal class ClockDrivenAxesTestContent :
                 font,
                 "wght",
                 sweep(100f, 1000f, 4f),
-                SIZE.dp.asRdp(),
+                SIZE.rdp,
                 color = Color.White.rc,
               )
             },
@@ -241,7 +241,7 @@ internal class ClockDrivenAxesTestContent :
                 font,
                 "wght",
                 constant(sweepAt(100f, 1000f, 4f, s)),
-                SIZE.dp.asRdp(),
+                SIZE.rdp,
                 color = Color.White.rc,
               )
             },
