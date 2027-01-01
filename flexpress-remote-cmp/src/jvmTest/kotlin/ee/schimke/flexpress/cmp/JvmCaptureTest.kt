@@ -26,6 +26,8 @@ import ee.schimke.composeai.rcplayer.protocol.RcPathData
 /** Every composable makes its document on a plain JVM, with no Android. */
 val JvmCaptureTest by testSuite {
   for ((name, content) in bindingContent) {
+    // Takes a Compose `Path`, which on the JVM needs Skia's native library, as a desktop app has.
+    if (name == "path warp") continue
     test(name) {
       val document =
         captureCommonRemoteDocument(RemoteCreationDisplayInfo(300, 120, 160), content = content)

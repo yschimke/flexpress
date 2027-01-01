@@ -60,13 +60,18 @@ val androidxNames =
     "androidx.compose.remote.creation.RemotePath" to
       "ee.schimke.composeai.rccreation.compose.path.RemotePath",
     "androidx.compose.remote.creation.compose" to "ee.schimke.composeai.rccreation.compose",
+    "androidx.compose.remote.core.operations.paint.PaintBundle" to
+      "ee.schimke.composeai.rccreation.common.PaintBundle",
+    "androidx.compose.remote.core.operations.Utils" to
+      "ee.schimke.composeai.rccreation.common.Utils",
+    "androidx.compose.remote.core.operations.utilities.AnimatedFloatExpression" to
+      "ee.schimke.composeai.rccreation.common.AnimatedFloatExpression",
     "androidx.compose.remote.core.operations.ConditionalOperations" to
       "ee.schimke.composeai.rccreation.common.ConditionalOperations",
     "androidx.compose.remote.core.PaintOperation" to
       "ee.schimke.composeai.rccreation.document.MaybeDereferencedId",
     "PaintOperation" to "MaybeDereferencedId",
     // Its paint has fewer setters: see Writer.kt.
-    "writer.rcPaint" to "writer.linePaint",
     "RemoteImageBitmap(ImageBitmap(1, 1))" to "glyphPixel()",
   )
 
@@ -76,11 +81,6 @@ val generateCmpBinding =
     sources.from(
       fileTree(rootProject.file("flexpress-remote/src/main/kotlin/ee/schimke/flexpress")) {
         include("*.kt")
-        // The text effects, which need two things of rc-players' writer that 4.22.0 lacks: array
-        // ids
-        // for the arrays a player fills in, and paths built on the player.
-        exclude("RemoteGlyphLine.kt", "RemoteVariableFontTextEffects.kt")
-        exclude("RemoteVariableFontCurvedText.kt")
         // A check on the others, for flexpress-remote's own tests.
         exclude("RemoteVariableFontTweenText.kt")
       },
@@ -120,7 +120,7 @@ kotlin {
         kotlin.srcDir(generateCmpBinding.flatMap { it.outputDirectory })
         dependencies {
           api(projects.flexpressCore)
-          api(libs.rc.creation.compose)
+          api(libs.rc.creation.compose.ui)
         }
       }
     }

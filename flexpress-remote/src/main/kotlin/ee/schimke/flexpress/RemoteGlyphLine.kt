@@ -337,14 +337,19 @@ internal class RemoteGlyphLine(
    */
   fun drawWarped(slot: GlyphSlot, map: (u: RemoteFloat, v: RemoteFloat) -> WarpedPoint) {
     val geometry = checkNotNull(warpGeometry) { "prepareWarp before drawing warped glyphs" }
-    val k = slot.unitScale
-    val point = { x: LinearForm, y: LinearForm ->
-      map(slot.pen + written.form(x) * k, written.form(y) * k)
-    }
+    val linePen = id(slot.pen)
+    val lineScale = id(slot.unitScale)
     val matches = set.indices.map { c -> id(match(slot, c)) }
     for (c in set.indices) {
       if (geometry[c].isEmpty()) continue
       writer.startLoopVar(0f, 1f, matches[c])
+      // Written again for each character, so that no two share an expression of them: it would be
+      // written in the first one's loop only, and not computed when another is drawn.
+      val pen = RemoteFloat(writer.floatExpression(linePen))
+      val k = RemoteFloat(writer.floatExpression(lineScale))
+      val point = { x: LinearForm, y: LinearForm ->
+        map(pen + written.form(x) * k, written.form(y) * k)
+      }
       var path = 0
       var lastX = 0f
       var lastY = 0f

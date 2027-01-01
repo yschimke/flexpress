@@ -25,6 +25,7 @@ import androidx.compose.remote.creation.compose.state.rememberNamedRemoteBoolean
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import ee.schimke.flexpress.materialsymbols.MaterialSymbols
 
 /**
@@ -75,6 +76,91 @@ internal val bindingContent: List<Pair<String, @Composable () -> Unit>> =
           64.rdp,
         )
       },
+    "baseline wave" to
+      {
+        RemoteVariableFontBaselineWaveText(live(), 5, glyphs(), 24.rdp, phase = 1f.rf)
+      },
+    "range wave" to
+      {
+        RemoteVariableFontRangeWaveText(
+          live(),
+          CHARACTERS,
+          5,
+          font,
+          mapOf("wght" to 200f),
+          mapOf("wght" to 900f),
+          center = 0.5f.rf,
+          fontSize = 24.rdp,
+        )
+      },
+    "kinetic cascade" to
+      {
+        RemoteVariableFontKineticCascadeText(
+          live(),
+          CHARACTERS,
+          5,
+          font,
+          progress = 0.3f.rf,
+          fontSize = 24.rdp,
+        )
+      },
+    "wiggly" to
+      {
+        RemoteVariableFontWigglyText(
+          live(),
+          CHARACTERS,
+          5,
+          font,
+          mapOf("wght" to 300f),
+          mapOf("wght" to 800f),
+          timeSeconds = 0.5f.rf,
+          fontSize = 24.rdp,
+        )
+      },
+    "trim path" to
+      {
+        RemoteVariableFontTrimPathText(live(), 5, glyphs(), 24.rdp, endFraction = 0.7f.rf)
+      },
+    "echo" to
+      {
+        RemoteVariableFontEchoText(live(), 5, listOf(glyphs(), glyphs(500f)), 24.rdp)
+      },
+    "glitch" to
+      {
+        RemoteVariableFontGlitchText(live(), 5, glyphs(), 24.rdp, time = 0.4f.rf)
+      },
+    "shimmer" to
+      {
+        RemoteVariableFontShimmerText(live(), 5, glyphs(), 24.rdp, sweepProgress = 0.5f.rf)
+      },
+    "neon" to { RemoteVariableFontNeonText(live(), 5, glyphs(), 24.rdp) },
+    "emboss" to
+      {
+        RemoteVariableFontEmbossText(
+          live(),
+          5,
+          glyphs(),
+          24.rdp,
+          lightAngleDegrees = (-135f).rf,
+        )
+      },
+    "curved" to
+      {
+        RemoteVariableFontCurvedText(live(), 5, glyphs(), 20.rdp, 36.rdp)
+      },
+    "wave warp" to
+      {
+        RemoteVariableFontWaveWarpText(live(), 5, glyphs(), 24.rdp, phase = 1f.rf)
+      },
+    "path warp" to
+      {
+        val path =
+          Path().apply {
+            moveTo(0f, 20f)
+            quadraticTo(60f, -10f, 120f, 20f)
+          }
+        RemoteVariableFontPathWarpText(live(), 5, glyphs(), 20.rdp, path)
+      },
   )
 
 private val font
@@ -87,5 +173,9 @@ private fun axes(vararg values: Pair<String, Float>): Map<String, RemoteFloat> =
   }
 
 private fun live() = RemoteString.createNamedRemoteString("text", "12:34")
+
+@Composable
+private fun glyphs(weight: Float = 700f) =
+  rememberVariableFontGlyphs(font, CHARACTERS, mapOf("wght" to weight.rf * 1f))
 
 private const val CHARACTERS = "0123456789:"
