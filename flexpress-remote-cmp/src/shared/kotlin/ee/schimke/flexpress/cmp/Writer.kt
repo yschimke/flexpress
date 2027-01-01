@@ -40,13 +40,13 @@ internal fun glyphPixel(): RemoteImageBitmap =
     val writer = state.writer
     RemoteBitmapId(
       if (writer is RemoteDocumentWriter) writer.addBitmapPng(pixelPng, 1, 1)
-      else writer.createBitmap(1, 1)
+      else writer.createBitmap(1, 1),
     )
   }
 
 private val pixelPng: ByteArray by lazy {
   Base64.decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAAXNSR0IArs4c6QAAAARzQklUCAgICHwI" +
-      "ZIgAAAALSURBVAiZY2AAAgAABQABYlUyiAAAAABJRU5ErkJggg=="
+      "ZIgAAAALSURBVAiZY2AAAgAABQABYlUyiAAAAABJRU5ErkJggg==",
   )
 }
