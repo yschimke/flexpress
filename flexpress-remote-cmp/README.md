@@ -35,6 +35,8 @@ one app: they share `flexpress-core`, whose fonts, outlines and symbols work wit
 
 Everything in `flexpress-remote`'s guide works here by the same name, the
 [text effects](../flexpress-remote/README.md#text-effects-with-a-remotestring) included.
+`RemoteVariableFontPathWarpText` takes a Compose `Path`, so on the JVM it also needs Skia's native
+library, which Compose Multiplatform's `compose.desktop.currentOs` brings.
 
 ## One source
 

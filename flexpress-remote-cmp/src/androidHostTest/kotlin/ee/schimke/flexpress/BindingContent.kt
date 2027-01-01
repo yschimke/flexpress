@@ -25,6 +25,7 @@ import androidx.compose.remote.creation.compose.state.rememberNamedRemoteBoolean
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import ee.schimke.flexpress.materialsymbols.MaterialSymbols
 
 /**
@@ -146,6 +147,19 @@ internal val bindingContent: List<Pair<String, @Composable () -> Unit>> =
     "curved" to
       {
         RemoteVariableFontCurvedText(live(), 5, glyphs(), 20.rdp, 36.rdp)
+      },
+    "wave warp" to
+      {
+        RemoteVariableFontWaveWarpText(live(), 5, glyphs(), 24.rdp, phase = 1f.rf)
+      },
+    "path warp" to
+      {
+        val path =
+          Path().apply {
+            moveTo(0f, 20f)
+            quadraticTo(60f, -10f, 120f, 20f)
+          }
+        RemoteVariableFontPathWarpText(live(), 5, glyphs(), 20.rdp, path)
       },
   )
 
