@@ -16,7 +16,6 @@
 
 package ee.schimke.flexpress.cmp
 
-import ee.schimke.composeai.rccreation.common.PaintBundle
 import ee.schimke.composeai.rccreation.common.RemoteDocumentWriter
 import ee.schimke.composeai.rccreation.common.RemoteWriter
 import ee.schimke.composeai.rccreation.compose.capture.writer
@@ -31,23 +30,6 @@ import kotlin.io.encoding.Base64
 
 internal fun RemoteWriter.addPathData(path: RemotePath): Int = addPathData(path.toFloatArray())
 
-/** The paint of the next operations, set all at once by [LinePaint.commit]. */
-internal val RemoteWriter.linePaint: LinePaint
-  get() = LinePaint(this)
-
-/** AndroidX's `RcPaint`, with the setters the shared sources use. */
-internal class LinePaint(private val writer: RemoteWriter) {
-  private val paint = PaintBundle()
-
-  fun setAntiAlias(value: Boolean) = apply { paint.setAntiAlias(value) }
-
-  fun setColor(argb: Int) = apply { paint.setColor(argb) }
-
-  fun setColorId(id: Int) = apply { paint.setColorId(id) }
-
-  fun commit() = writer.applyPaint(paint)
-}
-
 /**
  * The transparent pixel every glyph of a hidden bitmap font has: a player measures a glyph with no
  * image one short. It is written as a PNG made ahead of time, because rc-players' capture writes an
@@ -58,13 +40,13 @@ internal fun glyphPixel(): RemoteImageBitmap =
     val writer = state.writer
     RemoteBitmapId(
       if (writer is RemoteDocumentWriter) writer.addBitmapPng(pixelPng, 1, 1)
-      else writer.createBitmap(1, 1),
+      else writer.createBitmap(1, 1)
     )
   }
 
 private val pixelPng: ByteArray by lazy {
   Base64.decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAAXNSR0IArs4c6QAAAARzQklUCAgICHwI" +
-      "ZIgAAAALSURBVAiZY2AAAgAABQABYlUyiAAAAABJRU5ErkJggg==",
+      "ZIgAAAALSURBVAiZY2AAAgAABQABYlUyiAAAAABJRU5ErkJggg=="
   )
 }

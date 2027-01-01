@@ -54,13 +54,22 @@ internal class BindingParityTestContent :
         val picture = picture(context, expected)
         assertWithMessage("ink").that(ink(picture)).isGreaterThan(100)
         assertWithMessage("same picture").that(picture(context, actual).sameAs(picture)).isTrue()
-        // Two canvases reading one text: rc-players' library measures it again in the second.
-        if (name != "two texts sharing glyphs") {
+        if (name !in differentOperations) {
           assertThat(operations(actual)).isEqualTo(operations(expected))
         }
       }
     }
   })
+
+/** Cases whose pictures are the same but whose operations are not. */
+private val differentOperations
+  get() =
+    setOf(
+      // Two canvases reading one text: rc-players' library measures it again in the second.
+      "two texts sharing glyphs",
+      // Two hidden fonts: rc-players' library writes their one-pixel glyph once, AndroidX's twice.
+      "echo",
+    )
 
 private const val WIDTH = 300
 
