@@ -124,6 +124,25 @@ jobs:
             pom="$HOME/.m2/repository/ee/schimke/flexpress/$m/$V/$m-$V.pom"
             [ -f "$pom" ] || { echo "::error::$m did not produce a POM at $V"; exit 1; }
           done
+          # Every POM, so a multiplatform module's per-target ones too: what Central requires of each.
+          python3 - "$HOME/.m2/repository/ee/schimke/flexpress" "$V" <<'PY'
+          import pathlib, sys
+          import xml.etree.ElementTree as ET
+
+          root, version = sys.argv[1:]
+          failed = False
+          for pom in sorted(pathlib.Path(root).glob(f"*/{version}/*.pom")):
+              project = ET.parse(pom).getroot()
+              for field in (
+                  "name", "description", "url", "licenses/license/name",
+                  "developers/developer/name", "scm/url",
+              ):
+                  path = "/".join("{*}" + part for part in field.split("/"))
+                  if not (project.findtext(path) or "").strip():
+                      print(f"::error::{pom.name} has no {field}, which Maven Central requires")
+                      failed = True
+          sys.exit(failed)
+          PY
 
       - name: Publish to Maven Central
         env:

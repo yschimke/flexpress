@@ -99,7 +99,8 @@ fun Project.configureFlexpressPublishing() {
     }
     pom {
       name.set(project.name)
-      description.set(project.description)
+      // Read late: a multiplatform module's publications are made before its script sets this.
+      description.set(provider { project.description })
       url.set("https://github.com/yschimke/flexpress")
       inceptionYear.set("2026")
       licenses {
