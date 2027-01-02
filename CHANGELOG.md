@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/yschimke/flexpress/compare/v0.5.0...v0.5.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* publish flexpress-remote-cmp with its description ([#202](https://github.com/yschimke/flexpress/issues/202)) ([3e1792e](https://github.com/yschimke/flexpress/commit/3e1792e8d9288d2e94c62dde3f36e063623074be))
+
 ## [0.5.0](https://github.com/yschimke/flexpress/compare/v0.4.0...v0.5.0) (2027-01-01)
 
 
